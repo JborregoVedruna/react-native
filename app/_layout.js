@@ -1,13 +1,37 @@
 /**
  * @fileoverview Layout raíz de Expo Router (`app/_layout.js`).
- * Configura los proveedores globales (SafeAreaProvider y ProgresoProvider),
- * la barra de estado (StatusBar) y el navegador tipo pila (Stack) para todas las rutas.
+ * Configura los proveedores globales (QueryClientProvider, SafeAreaProvider y
+ * ProgresoProvider), la barra de estado (StatusBar) y el navegador tipo pila
+ * (Stack) para todas las rutas.
  */
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProgresoProvider, useProgreso } from '../src/context/ProgresoContext';
+
+/**
+ * Cliente de TanStack Query compartido por toda la app (Tema 4).
+ *
+ * Se crea UNA sola vez, fuera del componente, porque guarda la caché de las
+ * consultas: si se creara dentro de `RootLayout` se reiniciaría en cada render
+ * y se perderían los datos descargados.
+ *
+ * @type {QueryClient}
+ */
+const clienteConsultas = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Si la petición falla por red, reintenta una sola vez (por defecto reintenta 3).
+      retry: 1,
+      // Durante 60 s los datos se consideran frescos y no se vuelven a pedir.
+      staleTime: 60 * 1000,
+      // En web evita que se relancen peticiones solo por volver a la pestaña.
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 /**
  * Componente interno que configura el navegador Stack leyendo el tema claro/oscuro
@@ -93,6 +117,26 @@ function StackNavegacion() {
           name="tema5/sample"
           options={{ title: 'Ejemplo Práctico T5' }}
         />
+
+        {/* Tema 6: Componentes Extra (Button, Switch, Modal...) */}
+        <Stack.Screen
+          name="tema6/index"
+          options={{ title: 'Tema 6: Componentes Extra' }}
+        />
+        <Stack.Screen
+          name="tema6/sample"
+          options={{ title: 'Ejemplo Práctico T6' }}
+        />
+
+        {/* Tema 7: Despliegue en GitHub Pages */}
+        <Stack.Screen
+          name="tema7/index"
+          options={{ title: 'Tema 7: GitHub Pages' }}
+        />
+        <Stack.Screen
+          name="tema7/sample"
+          options={{ title: 'Ejemplo Práctico T7' }}
+        />
       </Stack>
     </>
   );
@@ -106,10 +150,14 @@ function StackNavegacion() {
  */
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
-      <ProgresoProvider>
-        <StackNavegacion />
-      </ProgresoProvider>
-    </SafeAreaProvider>
+    // Paso 1: QueryClientProvider deja disponible el caché de TanStack Query en
+    //         cualquier pantalla (se usa en el laboratorio del Tema 4).
+    <QueryClientProvider client={clienteConsultas}>
+      <SafeAreaProvider>
+        <ProgresoProvider>
+          <StackNavegacion />
+        </ProgresoProvider>
+      </SafeAreaProvider>
+    </QueryClientProvider>
   );
 }

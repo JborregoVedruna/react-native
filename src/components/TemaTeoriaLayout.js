@@ -5,7 +5,7 @@
  * fragmento de código destacado, botón para marcar como estudiado y acceso al ejemplo en vivo.
  */
 
-import { View, Text, ScrollView, Pressable, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Pressable, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useProgreso } from '../context/ProgresoContext';
@@ -47,10 +47,13 @@ export default function TemaTeoriaLayout({ tema }) {
       edges={['bottom']}
       style={[styles.safeArea, { backgroundColor: colores.fondo }]}
     >
-      {/* Paso 3: ScrollView permite desplazar contenido largo que supera el alto de pantalla. */}
+      {/*
+        Paso 3: ScrollView permite desplazar contenido largo que supera el alto de pantalla.
+        En web mostramos la barra del navegador para que se note que queda contenido.
+      */}
       <ScrollView
         contentContainerStyle={styles.scrollContenido}
-        showsVerticalScrollIndicator={false}
+        showsVerticalScrollIndicator={Platform.OS === 'web'}
       >
         {/* Cabecera del tema con insignia de número y estado */}
         <View style={styles.cabecera}>

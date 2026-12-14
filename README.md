@@ -119,6 +119,9 @@ En React Native **no existe HTML ni CSS**. Importas componentes de `'react-nativ
 | `<button>`, `onClick` | `<Pressable>` | Usa `onPress` en lugar de `onClick`. Permite personalizar efectos al tocar. |
 | `overflow: scroll` | `<ScrollView>` | Los `<View>` no hacen scroll automático si el contenido se desborda. |
 | `.map()` para listas | `<FlatList>` | Renderiza solo los elementos visibles en pantalla para no saturar la memoria RAM del móvil. |
+| Listas agrupadas por `<h2>` | `<SectionList>` | Un `FlatList` con cabeceras de sección: `sections={[{ title, data }]}` y `renderSectionHeader`. El antiguo `ListView` está obsoleto y ya no se usa. |
+
+> **Sección 5 del Tema 1 (listas):** `ScrollView` pinta todos los hijos de golpe (bien para formularios), `FlatList` virtualiza listas largas y `SectionList` añade cabeceras por categoría. Los tres se ven en vivo en `/tema1/sample`.
 
 ### Ejemplo Práctico: Pantalla `/tema1/sample` (`app/tema1/sample.js`)
 Aquí vemos cómo funciona la traducción mental en un componente interactivo donde el alumno puede probar inputs y botones nativos:
@@ -357,6 +360,33 @@ export default function ProgresoTema() {
 }
 ```
 
+### TanStack Query (React Query) para datos de API
+
+Pedir datos "a mano" con `useEffect` + `useState` obliga a gestionar tú mismo la carga, los errores, los reintentos y la caché. En móvil esto importa el doble porque los usuarios pierden cobertura constantemente. **TanStack Query** lo resuelve con un hook:
+
+1. Instálalo con `npx expo install @tanstack/react-query`.
+2. Envuelve la app una sola vez en `app/_layout.js` con `<QueryClientProvider client={clienteConsultas}>`.
+3. Usa `useQuery` para leer datos y `useMutation` (+ `invalidateQueries`) para crearlos o modificarlos.
+
+```jsx
+import { useQuery } from '@tanstack/react-query';
+
+const { data, isPending, isError, refetch } = useQuery({
+  queryKey: ['temario'],                 // nombre de la entrada en caché
+  queryFn: () => fetch('/api/temario').then((r) => r.json()), // descarga
+  staleTime: 60 * 1000,                  // 1 minuto sin volver a pedir
+});
+
+if (isPending) return <ActivityIndicator />;
+if (isError) return <Button title="Reintentar" onPress={refetch} />;
+return <FlatList data={data} renderItem={({ item }) => <Text>{item.titulo}</Text>} />;
+```
+
+* `queryKey` identifica la consulta en la caché: dos pantallas con la misma clave comparten datos sin volver a descargarlos.
+* `staleTime` indica cuánto tiempo los datos se consideran "frescos".
+* `isPending` (primera carga), `isFetching` (recargando en segundo plano), `isError` y `refetch()` cubren todos los estados de la interfaz.
+* En el laboratorio del Tema 4 (`/tema4/sample`) tienes una demostración en vivo de `useQuery` con una API simulada.
+
 ---
 
 ## Fase 6: Los 4 detalles clave para apps reales (Producción)
@@ -411,25 +441,118 @@ eas build --platform all
 
 ---
 
+## Componentes extra (Tema 6)
+
+Estos siete componentes cierran los huecos que quedaban frente a la web y todos tienen demostración en vivo en `/tema6/sample`.
+
+| Componente | Para qué sirve | Detalle clave |
+| :--- | :--- | :--- |
+| `<Button>` | Botón nativo prefabricado | Solo `title`, `onPress`, `color` y `disabled`: no admite estilos propios. Para diseño personalizado se usa `<Pressable>`. |
+| `<Switch>` | Interruptor booleano (checkbox) | `value` + `onValueChange`, más `trackColor` y `thumbColor`. Se ve como el interruptor de los ajustes del sistema. |
+| `<ImageBackground>` | Imagen de fondo (`background-image`) | La imagen envuelve a sus hijos; necesita `width`/`height` (o `flex: 1`) en `style`, e `imageStyle` para sus bordes. |
+| `<ActivityIndicator>` | Rueda de carga (spinner) | Se pinta de forma condicional: `{cargando && <ActivityIndicator size="large" />}`. |
+| `<StatusBar>` | Barra del sistema (hora, batería, cobertura) | `barStyle="light-content"` pone los iconos en blanco; `backgroundColor` solo funciona en Android. Se declara una vez en `app/_layout.js`. |
+| `<Modal>` | Ventana superpuesta (diálogo) | `visible` + `onRequestClose`; no se cierra solo, necesita un botón propio que ponga `visible` en `false`. |
+| `<RefreshControl>` | Gesto de deslizar para actualizar | Se pasa en la prop `refreshControl` de `ScrollView`/`FlatList`. Es exclusivo de móvil: `react-native-web` no lo implementa. |
+
+```jsx
+<Switch value={activado} onValueChange={setActivado} trackColor={{ false: '#cbd5e1', true: '#2563eb' }} />
+
+{cargando && <ActivityIndicator size="small" color="#2563eb" />}
+
+<Modal visible={abierto} transparent onRequestClose={cerrar}>
+  <Button title="Cerrar" onPress={cerrar} />
+</Modal>
+
+<FlatList
+  data={noticias}
+  refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} />}
+/>
+```
+
+---
+
 ## Fase 7: Publicar la versión web en GitHub Pages
 
-El repositorio incluye un workflow (`.github/workflows/deploy-pages.yml`) que compila la app web con Expo y la publica en **GitHub Pages** cada vez que se hace push a `master` (o manualmente desde la pestaña *Actions*).
+Desplegar en GitHub Pages no requiere tiendas ni servidores: Expo exporta la app a HTML estático y Pages lo sirve gratis en `https://usuario.github.io/<repo>/`. Todo el proceso está también explicado dentro de la app (Tema 7: `/tema7` y `/tema7/sample`).
 
-* **URL del sitio:** https://jborregovedruna.github.io/react-native/
+* **URL del sitio de este proyecto:** https://jborregovedruna.github.io/react-native/
 
-Tres piezas hacen que funcione:
+### 1. Elegir el tipo de export web
 
-| Pieza | Dónde | Para qué |
-| :--- | :--- | :--- |
-| `web.output: "static"` | `app.json` | Genera un HTML por ruta (`/tema1`, `/tema1/sample`...) en lugar de una sola página, así los enlaces directos y el SEO funcionan. |
-| `experiments.baseUrl: "/react-native"` | `app.json` | GitHub Pages sirve el sitio en la subcarpeta del repositorio. **Si renombras el repositorio, actualiza este valor.** |
-| `scripts/preparar-github-pages.mjs` | `scripts/` | Adapta `dist/` a GitHub Pages: duplica cada ruta como `<ruta>/index.html` (GitHub Pages no resuelve `/tema1/sample` a partir de `tema1/sample.html`), crea `404.html` con la pantalla `+not-found` y añade `.nojekyll`. |
+En `app.json`:
 
-Comandos disponibles en local:
+```json
+{
+  "expo": {
+    "web": {
+      "output": "static",
+      "bundler": "metro"
+    }
+  }
+}
+```
+
+* `single`: un único `index.html` (SPA). Los enlaces directos a `/tema1` no existen como archivo.
+* `server`: HTML renderizado en cada petición. Necesita un servidor con Node; Pages no puede.
+* `static`: **el que usamos**. Genera un HTML por ruta, así funcionan los enlaces directos y el SEO.
+
+### 2. Declarar la ruta base
+
+GitHub Pages publica los repositorios de proyecto en una subcarpeta (`/react-native/`), no en la raíz. `baseUrl` hace que Expo prefije con ella los assets y las rutas:
+
+```json
+{
+  "expo": {
+    "experiments": {
+      "baseUrl": "/react-native"
+    }
+  }
+}
+```
+
+**Si renombras el repositorio, actualiza este valor** (o la web saldrá en blanco). Si el repositorio fuese `usuario.github.io` o usases un dominio propio, se dejaría vacío.
+
+### 3. Adaptar `dist/` a lo que GitHub Pages entiende
+
+`npx expo export --platform web` genera rutas planas (`tema1/sample.html`), pero Pages solo responde en `/tema1/sample` si existe la carpeta `tema1/sample/index.html`. El script `scripts/preparar-github-pages.mjs` hace tres cosas:
+
+1. Duplica cada página como `<ruta>/index.html`.
+2. Copia `+not-found.html` a `404.html` (página de error de la app).
+3. Crea `.nojekyll`, porque Jekyll ignora por defecto las carpetas que empiezan por guion bajo (`_expo`).
 
 ```bash
 npm run build:web        # Solo exporta la web en dist/
 npm run build:web:pages  # Exporta dist/ y lo adapta a GitHub Pages
 ```
 
-Requisito en GitHub: **Settings → Pages → Source: "GitHub Actions"**.
+### 4. Activar Pages con origen "GitHub Actions"
+
+En el repositorio: **Settings → Pages → Build and deployment → Source: "GitHub Actions"**.
+
+Esto es lo que autoriza al workflow a publicar con el `GITHUB_TOKEN` del propio repositorio (no hay que crear ramas `gh-pages` ni tokens manuales). Si se deja en "Deploy from a branch", el job `deploy` falla con *"Get Pages site failed"*.
+
+### 5. La pipeline `.github/workflows/deploy-pages.yml`
+
+| Parte | Qué hace |
+| :--- | :--- |
+| `on.push` + `workflow_dispatch` | Despliega en cada push a `master` y también a mano desde *Actions*. |
+| `permissions` | `contents: read` (leer código), `pages: write` (publicar) e `id-token: write` (identidad OIDC que usa `deploy-pages`). |
+| `concurrency` | Un despliegue a la vez, sin cancelar el que está en curso. |
+| job `build` | `checkout` → Node 22 (lo exige Expo SDK 58) → `npm ci` → `npm run build:web:pages` → `configure-pages` → sube `dist/` como artefacto. |
+| job `deploy` | `actions/deploy-pages@v5` publica el artefacto en el entorno `github-pages`. |
+
+### 6. Comprobar el resultado
+
+1. Pestaña **Actions** → workflow *"Deploy a GitHub Pages"* → el job `deploy` debe terminar en verde.
+2. Abre `https://usuario.github.io/<repo>/` y navega por los temas.
+3. Recarga con F5 en una ruta interna (`/tema3/detalle`): si carga, el paso 3 está bien hecho.
+
+### 7. Fallos típicos
+
+| Síntoma | Causa habitual |
+| :--- | :--- |
+| Página en blanco | `baseUrl` no coincide con el nombre del repositorio. |
+| La portada va, pero `/tema1/sample` da 404 al recargar | Faltan los `<ruta>/index.html` del paso 3. |
+| El job `deploy` falla con *"Get Pages site failed"* | Pages no está activado con origen "GitHub Actions". |
+| El workflow no aparece en *Actions* | El archivo no está en `.github/workflows/` de la rama `master`. |

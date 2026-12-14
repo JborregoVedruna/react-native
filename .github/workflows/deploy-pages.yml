@@ -1,64 +1,102 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Pipeline de despliegue de la app web (Expo) en GitHub Pages.
+#
+# Qué hace: en cada push a la rama principal (o al lanzarlo a mano) instala las
+# dependencias, exporta la versión web a HTML estático, la adapta a GitHub Pages
+# y la publica en https://usuario.github.io/<repo>/.
+#
+# Requisito en el repositorio: Settings → Pages → Build and deployment →
+# Source: "GitHub Actions". Sin ese ajuste el job de despliegue falla con el
+# error "Get Pages site failed".
+# ─────────────────────────────────────────────────────────────────────────────
 name: Deploy a GitHub Pages
 
+# ── Cuándo se ejecuta ────────────────────────────────────────────────────────
 on:
-  # Despliega cada vez que se sube código a la rama principal.
+  # Cada vez que se sube código a la rama principal.
   push:
     branches: [master]
-  # Permite lanzar el despliegue a mano desde la pestaña "Actions".
+  # Permite lanzarlo a mano desde la pestaña Actions (útil para redesplegar
+  # sin cambiar código, o para probar la pipeline tras cambiar la configuración).
   workflow_dispatch:
 
-# Permisos mínimos necesarios para publicar con GitHub Pages.
+# ── Permisos del GITHUB_TOKEN del workflow ───────────────────────────────────
+# Mínimo privilegio: solo lo imprescindible para publicar en Pages.
 permissions:
+  # Leer el código del repositorio (checkout).
   contents: read
+  # Crear/actualizar el sitio publicado en GitHub Pages.
   pages: write
+  # Emitir el token OIDC con el que actions/deploy-pages demuestra su identidad.
   id-token: write
 
-# Un solo despliegue a la vez; no se cancela el que ya está publicando.
+# ── Concurrencia ─────────────────────────────────────────────────────────────
+# Un único despliegue a la vez. Si llega otro push mientras se publica, espera
+# en cola en lugar de cancelarlo (cancelar a mitad podría dejar el sitio roto).
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  # ── Job 1: compilar la app web y dejarla como artefacto ─────────────────────
   build:
     name: Exportar la app web
     runs-on: ubuntu-latest
     steps:
+      # Descarga el código del repositorio en la máquina virtual de GitHub.
       - name: Descargar el repositorio
         uses: actions/checkout@v7
 
-      # Expo SDK 58 requiere Node 22.13 o superior.
+      # Instala Node.js y cachea ~/.npm entre ejecuciones para ir más rápido.
+      # Expo SDK 58 (React Native 0.88) exige Node 22.13 o superior.
       - name: Configurar Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
+      # `npm ci` instala exactamente las versiones de package-lock.json.
+      # Se usa en lugar de `npm install` para que el build sea reproducible.
       - name: Instalar dependencias
         run: npm ci
 
-      # Genera dist/ con `expo export --platform web` y lo adapta a GitHub Pages
-      # (ver scripts/preparar-github-pages.mjs).
+      # Exporta la web con Expo y la adapta a GitHub Pages:
+      #  1) `expo export --platform web` genera dist/ (un HTML por ruta).
+      #  2) scripts/preparar-github-pages.mjs duplica cada página como
+      #     <ruta>/index.html, crea 404.html y añade .nojekyll.
       - name: Compilar la versión web
         run: npm run build:web:pages
 
+      # Lee la configuración de Pages del repositorio y expone datos como
+      # `base_path`, que usan los pasos siguientes.
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v6
 
+      # Empaqueta dist/ como artefacto de Pages para que lo consuma el job deploy.
       - name: Subir el artefacto del sitio
         uses: actions/upload-pages-artifact@v5
         with:
+          # Carpeta generada por el paso de compilación.
           path: dist
-          # Incluye `.nojekyll`, que empieza por punto y se excluye por defecto.
+          # `.nojekyll` empieza por punto y por defecto se excluiría del artefacto;
+          # se incluye para que Pages no procese los archivos con Jekyll.
           include-hidden-files: true
 
+  # ── Job 2: publicar el artefacto en GitHub Pages ────────────────────────────
   deploy:
     name: Publicar en GitHub Pages
+    # No se ejecuta hasta que el build termine correctamente (y haya artefacto).
     needs: build
     runs-on: ubuntu-latest
+    # El entorno `github-pages` es obligatorio para publicar en Pages y registra
+    # el historial de despliegues del repositorio.
     environment:
       name: github-pages
+      # URL pública que GitHub muestra en el resumen del workflow.
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      # Descarga el artefacto del job anterior y lo publica.
+      # `id: deployment` permite leer después su salida `page_url`.
       - name: Desplegar
         id: deployment
         uses: actions/deploy-pages@v5

@@ -54,9 +54,9 @@ export const TEMARIO = [
           'Reemplaza a <button> y onClick. Usa onPress y permite pasar una función a style={({ pressed }) => ...} para dar feedback visual inmediato al tocar la pantalla.',
       },
       {
-        titulo: '5. Listas eficientes: <ScrollView> vs <FlatList>',
+        titulo: '5. Listas eficientes: <ScrollView>, <FlatList> y <SectionList>',
         descripcion:
-          'ScrollView renderiza todos sus hijos a la vez (ideal para formularios o pantallas cortas). FlatList solo renderiza los elementos visibles en pantalla para ahorrar memoria RAM en listas largas.',
+          'ScrollView renderiza todos sus hijos a la vez (ideal para formularios o pantallas cortas). FlatList solo crea los elementos visibles en pantalla para ahorrar memoria RAM en listas largas. SectionList es un FlatList con cabeceras: recibe secciones con formato [{ titulo, data: [...] }] y agrupa los elementos por categorías. El antiguo ListView está obsoleto y ya no se usa.',
       },
     ],
     comparativaWeb: [
@@ -90,6 +90,11 @@ export const TEMARIO = [
         nativo: '<FlatList>',
         regla: 'Virtualiza elementos para no saturar la RAM del móvil.',
       },
+      {
+        web: 'Listas agrupadas por <h2>',
+        nativo: '<SectionList>',
+        regla: 'Datos por secciones con cabecera; sustituye al obsoleto ListView.',
+      },
     ],
     codigoDestacado: `<TextInput
   placeholder="Ej. Laura Martínez"
@@ -102,7 +107,18 @@ export const TEMARIO = [
   onPress={() => confirmar()}
 >
   <Text style={styles.textoBoton}>Confirmar</Text>
-</Pressable>`,
+</Pressable>
+
+// SectionList: FlatList con cabeceras de sección
+<SectionList
+  sections={[
+    { title: 'Teoría', data: ['Tema 1', 'Tema 2'] },
+    { title: 'Prácticas', data: ['Sample 1', 'Sample 2'] },
+  ]}
+  keyExtractor={(item) => item}
+  renderSectionHeader={({ section }) => <Text>{section.title}</Text>}
+  renderItem={({ item }) => <Text>{item}</Text>}
+/>`,
   },
   {
     id: 'tema2',
@@ -183,9 +199,9 @@ router.back();
     ruta: '/tema4',
     rutaSample: '/tema4/sample',
     titulo: 'Tema 4: Persistencia y Área Segura',
-    subtitulo: 'AsyncStorage, useContext global y SafeAreaView',
+    subtitulo: 'AsyncStorage, useContext global, SafeAreaView y TanStack Query',
     resumen:
-      'En móvil no existe window.localStorage ni el navegador protege los bordes físicos de la pantalla. Combinamos AsyncStorage para guardar datos de forma persistente, useContext para estado global y SafeAreaView para evitar muescas (notch).',
+      'En móvil no existe window.localStorage ni el navegador protege los bordes físicos de la pantalla. Combinamos AsyncStorage para guardar datos de forma persistente, useContext para estado global, SafeAreaView para evitar muescas (notch) y TanStack Query para descargar datos de una API con caché, reintentos y estados de carga resueltos.',
     conceptosClave: [
       {
         titulo: '1. AsyncStorage (equivalente a localStorage)',
@@ -202,6 +218,11 @@ router.back();
         descripcion:
           'Importado desde "react-native-safe-area-context", añade automáticamente el relleno necesario para que tu interfaz no quede tapada por el notch o la barra de gestos.',
       },
+      {
+        titulo: '4. TanStack Query (React Query) para datos de API',
+        descripcion:
+          'En móvil se pierde cobertura constantemente, así que pedir datos a mano con useEffect y useState obliga a gestionar carga, errores, reintentos y caché. useQuery lo resuelve: recibe queryKey (nombre de la entrada en caché) y queryFn (la función que descarga) y devuelve data, isPending, isError y refetch. Se configura una vez con <QueryClientProvider client={...}> en app/_layout.js. Para crear o modificar datos (POST, PUT, DELETE) se usa useMutation e invalidateQueries para refrescar la caché.',
+      },
     ],
     codigoDestacado: `// Leer y guardar en AsyncStorage
 const valor = await AsyncStorage.getItem('tema1_completado');
@@ -210,7 +231,18 @@ await AsyncStorage.setItem('tema1_completado', 'true');
 // Proteger bordes físicos
 <SafeAreaView style={{ flex: 1 }}>
   <Text>Contenido seguro</Text>
-</SafeAreaView>`,
+</SafeAreaView>
+
+// Descargar datos con TanStack Query (el proveedor ya está en _layout.js)
+const { data, isPending, isError, refetch } = useQuery({
+  queryKey: ['temario'],
+  queryFn: () => fetch('/api/temario').then((r) => r.json()),
+  staleTime: 60 * 1000, // durante 1 minuto no vuelve a pedir
+});
+
+if (isPending) return <ActivityIndicator />;
+if (isError) return <Button title="Reintentar" onPress={refetch} />;
+return <FlatList data={data} renderItem={({ item }) => <Text>{item.titulo}</Text>} />;`,
   },
   {
     id: 'tema5',
@@ -254,6 +286,181 @@ const alturaCabecera = useHeaderHeight();
 >
   <TextInput placeholder="Escribe tus apuntes..." />
 </KeyboardAvoidingView>`,
+  },
+  {
+    id: 'tema6',
+    numero: 6,
+    ruta: '/tema6',
+    rutaSample: '/tema6/sample',
+    titulo: 'Tema 6: Componentes Extra',
+    subtitulo: 'Button, Switch, ImageBackground, ActivityIndicator, StatusBar, Modal y RefreshControl',
+    resumen:
+      'Estos siete componentes cubren los huecos que quedaban frente a la web: el botón prefabricado, el interruptor booleano, la imagen de fondo, el indicador de carga, la barra de estado del sistema, las ventanas modales y el gesto de deslizar para actualizar.',
+    conceptosClave: [
+      {
+        titulo: '1. <Button>: el botón prefabricado',
+        descripcion:
+          'Es el botón nativo que ya viene estilizado: solo acepta title, onPress, color y disabled. Al no permitir estilos propios se recomienda <Pressable> para cualquier diseño personalizado; <Button> sirve para prototipos rápidos o para el botón de "Aceptar" de un Alert.',
+      },
+      {
+        titulo: '2. <Switch>: interruptor booleano',
+        descripcion:
+          'Equivale al <input type="checkbox"> de la web, pero se dibuja como el interruptor de los ajustes del teléfono. Se controla con value (booleano) y onValueChange, y admite trackColor, thumbColor y disabled.',
+      },
+      {
+        titulo: '3. <ImageBackground>: imagen de fondo',
+        descripcion:
+          'Es el equivalente a background-image de CSS: la imagen ocupa todo el contenedor y el contenido se escribe como hijos. La imagen necesita width/height (o style={{ flex: 1 }}) y un imageStyle si quieres redondear o cubrir bordes.',
+      },
+      {
+        titulo: '4. <ActivityIndicator>: rueda de carga',
+        descripcion:
+          'El spinner nativo. Se muestra condicionalmente con un estado (por ejemplo mientras dura la petición) y acepta size ("small" o "large"), color y animating para pausarlo.',
+      },
+      {
+        titulo: '5. <StatusBar>: barra del sistema',
+        descripcion:
+          'Controla la barra superior del teléfono (hora, batería, cobertura). Con barStyle="light-content" se ponen los iconos en blanco, backgroundColor solo funciona en Android y hidden la oculta. En Expo Router se declara una vez en app/_layout.js.',
+      },
+      {
+        titulo: '6. <Modal>: ventana superpuesta',
+        descripcion:
+          'Es el diálogo de la app: se coloca encima de todo el contenido. Necesita la prop visible atada a un estado y onRequestClose para el botón físico "atrás" de Android. No se cierra solo: hay que añadir un botón que ponga visible en false.',
+      },
+      {
+        titulo: '7. <RefreshControl>: deslizar para actualizar',
+        descripcion:
+          'Se pasa como prop refreshControl a un ScrollView o FlatList: al tirar hacia abajo se ejecuta onRefresh y refreshing debe volver a false al terminar. Es un gesto exclusivo de móvil; en web no existe (react-native-web no lo implementa), por eso allí se ofrece un botón equivalente.',
+      },
+    ],
+    comparativaWeb: [
+      {
+        web: '<button> prefabricado',
+        nativo: '<Button>',
+        regla: 'Solo title/onPress/color: para diseño propio usa <Pressable>.',
+      },
+      {
+        web: '<input type="checkbox">',
+        nativo: '<Switch>',
+        regla: 'value + onValueChange; se ve como el interruptor del sistema.',
+      },
+      {
+        web: 'background-image',
+        nativo: '<ImageBackground>',
+        regla: 'La imagen envuelve a sus hijos; necesita width/height o flex: 1.',
+      },
+      {
+        web: '<div class="spinner">',
+        nativo: '<ActivityIndicator>',
+        regla: 'Spinner nativo; se muestra condicionalmente con un estado.',
+      },
+      {
+        web: 'barra del navegador (no controlable)',
+        nativo: '<StatusBar>',
+        regla: 'barStyle y backgroundColor para hora, batería y cobertura.',
+      },
+      {
+        web: '<dialog> / capa con position: fixed',
+        nativo: '<Modal>',
+        regla: 'visible + onRequestClose; se cierra con un botón propio.',
+      },
+      {
+        web: 'recargar la página (F5)',
+        nativo: '<RefreshControl>',
+        regla: 'Gesto de tirar hacia abajo; solo móvil, no existe en web.',
+      },
+    ],
+    codigoDestacado: `import { Button, Switch, ActivityIndicator, Modal } from 'react-native';
+
+// Botón prefabricado (poco personalizable)
+<Button title="Aceptar" onPress={aceptar} color="#2563eb" />
+
+// Interruptor booleano
+<Switch value={activado} onValueChange={setActivado} />
+
+// Rueda de carga mientras dura la petición
+{cargando && <ActivityIndicator size="large" color="#2563eb" />}
+
+// Ventana modal con cierre manual
+<Modal visible={abierto} animationType="slide" onRequestClose={cerrar}>
+  <Text>Contenido del modal</Text>
+  <Button title="Cerrar" onPress={cerrar} />
+</Modal>`,
+  },
+  {
+    id: 'tema7',
+    numero: 7,
+    ruta: '/tema7',
+    rutaSample: '/tema7/sample',
+    titulo: 'Tema 7: Despliegue en GitHub Pages',
+    subtitulo: 'Export web estático, ruta base y pipeline de GitHub Actions',
+    resumen:
+      'Publicar la app en internet no obliga a pasar por las tiendas: Expo exporta la versión web a HTML estático y GitHub Pages la sirve gratis en https://usuario.github.io/repo/. Lo importante son tres piezas: exportar con rutas estáticas, declarar la ruta base correcta y automatizar el despliegue con un workflow de GitHub Actions.',
+    conceptosClave: [
+      {
+        titulo: '1. Exportar la versión web con Expo',
+        descripcion:
+          'web.output: "static" en app.json hace que "npx expo export --platform web" genere un HTML por cada ruta del proyecto dentro de dist/ (index.html, tema1/index.html...). Con "single" solo habría un index.html y con "server" harían falta un servidor y Node, algo que GitHub Pages no ofrece: Pages solo sirve archivos estáticos.',
+      },
+      {
+        titulo: '2. La ruta base (baseUrl) apunta a la subcarpeta del repositorio',
+        descripcion:
+          'GitHub Pages publica los repositorios de proyecto en https://usuario.github.io/<repo>/, no en la raíz. Con experiments.baseUrl: "/react-native" Expo prefija todas las URLs de assets y rutas con esa subcarpeta. Si el repositorio se llamase usuario.github.io, o si usas un dominio propio, este valor debe quedar vacío.',
+      },
+      {
+        titulo: '3. Adaptar dist/ a lo que GitHub Pages espera',
+        descripcion:
+          'Expo exporta rutas planas como tema1/sample.html, pero GitHub Pages solo resuelve /tema1/sample si existe tema1/sample/index.html. El script scripts/preparar-github-pages.mjs duplica cada página en su carpeta, copia +not-found.html a 404.html y crea .nojekyll para que Jekyll no ignore la carpeta _expo (las carpetas que empiezan por guion bajo se descartan por defecto).',
+      },
+      {
+        titulo: '4. Activar Pages con origen "GitHub Actions" en el repositorio',
+        descripcion:
+          'En el repositorio: Settings → Pages → Build and deployment → Source: "GitHub Actions". Esto es lo que autoriza al workflow a publicar con el GITHUB_TOKEN del repositorio. Si se deja en "Deploy from a branch", el job deploy-pages falla; y si el repositorio es de una organización, puede hacer falta permitirlo en la política de Actions.',
+      },
+      {
+        titulo: '5. La pipeline: dos jobs y tres permisos',
+        descripcion:
+          'El workflow .github/workflows/deploy-pages.yml se dispara en cada push a master y a mano con workflow_dispatch. Necesita permissions: pages: write (publicar), id-token: write (identidad OIDC que usa deploy-pages) y contents: read (leer el código). El job build exporta y sube el artefacto; el job deploy lo publica usando las acciones oficiales actions/upload-pages-artifact y actions/deploy-pages.',
+      },
+      {
+        titulo: '6. Comprobar el resultado y los fallos típicos',
+        descripcion:
+          'Cada push a master relanza la pipeline: se sigue en la pestaña Actions y la URL final aparece en el job deploy. Si la página sale en blanco, casi siempre es un baseUrl incorrecto; si solo fallan los enlaces directos o al recargar, faltan los archivos <ruta>/index.html del paso 3; y si el deploy se cae con "Get Pages site failed", falta activar Pages con origen GitHub Actions.',
+      },
+    ],
+    codigoDestacado: `name: Deploy a GitHub Pages
+
+on:
+  push:
+    branches: [master]      # cada push a la rama principal
+  workflow_dispatch:        # y también a mano
+
+permissions:
+  contents: read            # leer el repositorio
+  pages: write              # publicar en Pages
+  id-token: write           # identidad OIDC para deploy-pages
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:web:pages           # expo export + retoques
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist, include-hidden-files: true }
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5`,
   },
 ];
 

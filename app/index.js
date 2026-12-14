@@ -4,7 +4,14 @@
  * un selector de tema claro/oscuro y la lista interactiva de temas mediante `<FlatList>`.
  */
 
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  FlatList,
+  Pressable,
+  Platform,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { TEMARIO } from '../src/data/temario';
@@ -162,11 +169,17 @@ export default function HomeScreen() {
         </View>
 
         {/* Paso 5: FlatList virtualiza el listado para rendir bien incluso con muchos temas */}
+        {/*
+          En web mostramos la barra del navegador: es la única pista de que hay más
+          temas abajo, porque el HTML raíz de Expo Router desactiva el scroll de la
+          página (`body { overflow: hidden }`) y solo se desplaza esta lista.
+          En móvil mantenemos oculto el indicador nativo.
+        */}
         <FlatList
           data={TEMARIO}
           keyExtractor={(item) => item.id}
           renderItem={renderizarTema}
-          showsVerticalScrollIndicator={false}
+          showsVerticalScrollIndicator={Platform.OS === 'web'}
           contentContainerStyle={styles.listaContenido}
         />
       </View>

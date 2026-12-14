@@ -12,6 +12,7 @@
 import { useContext } from 'react';
 import {
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -55,7 +56,7 @@ export default function PantallaEjemplo({
   const contenido = (
     <ScrollView
       contentContainerStyle={styles.contenido}
-      showsVerticalScrollIndicator={false}
+      showsVerticalScrollIndicator={Platform.OS === 'web'}
       // Permite pulsar botones mientras el teclado está abierto sin cerrarlo primero.
       keyboardShouldPersistTaps="handled"
     >

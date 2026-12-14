@@ -16,12 +16,30 @@ import {
   TextInput,
   Pressable,
   Image,
+  SectionList,
   StyleSheet,
 } from 'react-native';
 import PantallaEjemplo from '../../src/components/PantallaEjemplo';
 import CajaCodigo from '../../src/components/CajaCodigo';
 import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
+
+/**
+ * Secciones de ejemplo para la demostración de `<SectionList>`.
+ * Cada sección tiene un título (`titulo`) y su lista de elementos (`data`).
+ *
+ * @type {Array<{ titulo: string, data: string[] }>}
+ */
+const SECCIONES_LISTA = [
+  {
+    titulo: 'Teoría',
+    data: ['Tema 1: Componentes Nativos', 'Tema 2: Estilos y Flexbox'],
+  },
+  {
+    titulo: 'Prácticas',
+    data: ['Lab 1: pasar lista', 'Lab 2: estilos en vivo'],
+  },
+];
 
 /**
  * Ruta `/tema1/sample`: laboratorio tipo "pasar lista" para probar los
@@ -79,7 +97,7 @@ export default function Tema1Sample() {
   return (
     <PantallaEjemplo
       titulo="Componentes nativos en vivo"
-      descripcion="Escribe tu nombre, confirma tu asistencia y observa cómo se comportan TextInput, Pressable e Image sin usar HTML."
+      descripcion="Escribe tu nombre, confirma tu asistencia y observa cómo se comportan TextInput, Pressable, Image y SectionList sin usar HTML."
     >
       {/* ─────────────────────────────────────────────────────────────
           TARJETA 1: TextInput + Pressable + Text
@@ -179,7 +197,7 @@ export default function Tema1Sample() {
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: Código de referencia
+          TARJETA 3: SectionList (FlatList con cabeceras de sección)
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -188,7 +206,45 @@ export default function Tema1Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          3. El mismo código que acabas de usar
+          3. SectionList: listas con cabeceras
+        </Text>
+
+        <Text style={[styles.explicacionLista, { color: colores.textoSecundario }]}>
+          SectionList es un FlatList que agrupa sus elementos en secciones.
+          Acepta las mismas props que FlatList (keyExtractor y renderItem) y
+          añade sections = {'[{ titulo, data }]'} junto a renderSectionHeader.
+        </Text>
+
+        {/* scrollEnabled={false} evita un segundo scroll dentro del ScrollView de PantallaEjemplo. */}
+        <SectionList
+          sections={SECCIONES_LISTA}
+          keyExtractor={(item) => item}
+          scrollEnabled={false}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => (
+            <Text style={[styles.seccionCabecera, { color: colores.primario }]}>
+              {section.titulo}
+            </Text>
+          )}
+          renderItem={({ item }) => (
+            <Text style={[styles.seccionItem, { color: colores.textoPrincipal }]}>
+              • {item}
+            </Text>
+          )}
+        />
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 4: Código de referencia
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          4. El mismo código que acabas de usar
         </Text>
 
         <CajaCodigo
@@ -292,6 +348,22 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     lineHeight: 19,
+  },
+  explicacionLista: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 10,
+  },
+  seccionCabecera: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  seccionItem: {
+    fontSize: 14,
+    lineHeight: 21,
+    paddingLeft: 6,
   },
   aviso: {
     padding: 14,
