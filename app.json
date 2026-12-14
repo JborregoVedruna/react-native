@@ -1,7 +1,9 @@
 {
   "expo": {
-    "name": "MiApp",
+    "name": "Temario React Native",
     "slug": "MiApp",
+    "scheme": "miapp",
+    "platforms": ["ios", "android", "web"],
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,7 +20,16 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "static",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar"
+    ],
+    "experiments": {
+      "baseUrl": "/react-native"
     }
   }
 }

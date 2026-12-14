@@ -1,0 +1,64 @@
+name: Deploy a GitHub Pages
+
+on:
+  # Despliega cada vez que se sube código a la rama principal.
+  push:
+    branches: [master]
+  # Permite lanzar el despliegue a mano desde la pestaña "Actions".
+  workflow_dispatch:
+
+# Permisos mínimos necesarios para publicar con GitHub Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un solo despliegue a la vez; no se cancela el que ya está publicando.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Exportar la app web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+
+      # Expo SDK 58 requiere Node 22.13 o superior.
+      - name: Configurar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Genera dist/ con `expo export --platform web` y lo adapta a GitHub Pages
+      # (ver scripts/preparar-github-pages.mjs).
+      - name: Compilar la versión web
+        run: npm run build:web:pages
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v6
+
+      - name: Subir el artefacto del sitio
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+          # Incluye `.nojekyll`, que empieza por punto y se excluye por defecto.
+          include-hidden-files: true
+
+  deploy:
+    name: Publicar en GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Desplegar
+        id: deployment
+        uses: actions/deploy-pages@v5
