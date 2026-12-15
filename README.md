@@ -27,7 +27,7 @@ A lo largo de estos apuntes construiremos una aplicación con navegación basada
 | Tema 4 | `/tema4` | `/tema4/sample` | Persistencia local (`AsyncStorage` + `useContext`) |
 | Tema 5 | `/tema5` | `/tema5/sample` | TanStack Query (React Query) |
 | Tema 6 | `/tema6` | `/tema6/sample` | Área segura, teclado y ciclo de vida (`AppState`) |
-| Tema 7 | `/tema7` | `/tema7/sample` | Compilación y publicación con EAS Build |
+| Tema 7 | `/tema7` | `/tema7/sample` | Compilación local: APK para el móvil (publicación OPTIONAL) |
 | Tema 8 | `/tema8` | `/tema8/sample` | Despliegue en GitHub Pages |
 | Tema 9 | `/tema9` | `/tema9/sample` | Componentes extra, Reanimated y Gesture Handler |
 
@@ -653,22 +653,102 @@ useEffect(() => {
 
 ---
 
-## Tema 7: Compilación y Publicación (EAS Build)
+## Tema 7: Compilar la App y Obtener el APK (build local)
 
-Expo Go sirve para desarrollar, pero **no es tu app final**: no puede empaquetar módulos nativos propios ni generar los instaladores que piden App Store y Google Play. **EAS Build** compila el binario en la nube de Expo (sin necesitar un Mac), usando perfiles de `eas.json`; después **EAS Submit** lo envía a las tiendas y **EAS Update** permite publicar cambios de JavaScript sin pasar por revisión.
+Expo Go sirve para desarrollar, pero **no es tu app final**: es un contenedor genérico y no genera un instalador propio. En este tema compilamos la app en local para obtener un **APK** y pasarlo al móvil Android e instalarlo sin depender de ninguna tienda. Con Android Studio y el SDK, configuramos `app.json`, generamos las carpetas nativas con `prebuild`, compilamos con Expo CLI o Gradle, copiamos el APK por USB o con `adb` y lo instalamos. La publicación en Google Play y App Store con **EAS Build**, **Submit** y **Update** se explica como parte **OPTIONAL**.
 
-### 1. Expo Go no es una app publicable
+### 1. Por qué compilar: Expo Go no es tu app final
 
-Expo Go es un contenedor de desarrollo que ya trae un conjunto fijo de módulos nativos. Para publicar necesitas un binario propio con tu icono, nombre, identificador único y versión, y con cualquier librería nativa que añadas. Si usas módulos nativos personalizados, primero pasa a un **Development Build** (una versión de desarrollo de tu propia app) en lugar de Expo Go. Las carpetas `ios/` y `android/` no se editan a mano: se generan en la nube o con `prebuild`.
+Expo Go es una app genérica de Expo con un conjunto fijo de módulos nativos: se descarga de la tienda y ejecuta el JavaScript de tu proyecto escaneando un QR. Para tener tu propia app con tu icono, nombre, identificador y cualquier librería nativa que añadas, hay que compilar un binario. En Android, compilar en local produce un archivo `.apk` que puedes copiar al teléfono e instalar directamente, sin cuenta de Google Play ni tienda. En iOS no se pueden instalar APK: un build local exige un Mac con Xcode y, para llevarlo a un iPhone, TestFlight o App Store (parte OPTIONAL).
 
 | Entorno | Contenedor | Módulos nativos | Cómo se usa |
 | :--- | :--- | :--- | :--- |
-| **Expo Go** | App genérica de Expo (módulos fijos) | Solo los incluidos en Expo Go | Se descarga de la tienda y se escanea un QR |
-| **Development Build** | Tu propia app en modo desarrollo | Todos los que añadas con `npx expo install` | `eas build --profile development` |
-| **Preview** | Instalador interno de tu app | Todos, ya compilados en release | `eas build --profile preview` (APK/QR) |
-| **Production** | Paquete firmado para tiendas | Todos, con firma de distribución | `eas build --profile production` + `eas submit` |
+| **Expo Go** | App genérica de Expo (módulos fijos) | Solo los incluidos en Expo Go | Se descarga de la tienda y se escanea un QR con `npx expo start` |
+| **Build local en debug** | Tu propia app en modo desarrollo | Todos los que añadas con `npx expo install` | `npx expo run:android --device` (instala y usa Metro) |
+| **APK local en release** | Instalador autónomo de tu app | Todos, compilados en release | `gradlew assembleRelease` y copiar el APK al móvil |
+| **EAS Build (OPTIONAL)** | Binario firmado en la nube para tiendas | Todos, con firma de distribución | `eas build --profile production` + `eas submit` |
 
-### 2. Instalar EAS CLI e iniciar sesión
+### 2. Preparar el entorno local: Android Studio, SDK y JDK
+
+Para compilar Android en tu ordenador instala **Android Studio** y, en su asistente, deja marcados **Android SDK**, **Android SDK Platform-Tools** y **Build-Tools** (Android Emulator solo si quieres probar sin teléfono). Android Studio incluye un JDK: si compilas desde la terminal, comprueba que `JAVA_HOME` apunta a él. Para instalar directamente por USB en un móvil, activa en el teléfono las **Opciones de desarrollador** y la **Depuración USB**; para copiar el archivo y abrirlo desde el gestor de archivos no necesitas depuración.
+
+```bash
+adb version        # Comprobar Android SDK Platform-Tools
+npx expo-doctor    # Comprobar dependencias y configuración del proyecto
+adb devices        # Ver el móvil conectado con Depuración USB activada
+```
+
+> **iOS:** compilar en local para iOS requiere macOS con Xcode, y para instalarlo en un iPhone sin Mac hay que pasar por EAS Build/TestFlight o App Store (parte OPTIONAL).
+
+### 3. Configurar `app.json` y generar las carpetas nativas
+
+Antes de compilar revisa `app.json`: `name`, `slug`, `version` (por ejemplo `1.0.0`), `icon`, splash/`adaptiveIcon` y, sobre todo, un `android.package` único (por ejemplo `com.tuempresa.temariorn`) que identifica la app en el móvil.
+
+```json
+{
+  "expo": {
+    "name": "Temario React Native",
+    "slug": "MiApp",
+    "version": "1.0.0",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.tuempresa.temariorn"
+    }
+  }
+}
+```
+
+`npx expo prebuild --platform android` genera la carpeta `android/` con el proyecto nativo de Gradle a partir de la configuración de Expo (**Continuous Native Generation**). Esa carpeta no se edita a mano y suele quedar fuera de Git; si cambias `app.json` o añades un módulo nativo, vuelve a generarla con `npx expo prebuild --platform android --clean`. `npx expo run:android` también ejecuta `prebuild` automáticamente si `android/` no existe.
+
+```bash
+npx expo prebuild --platform android
+```
+
+### 4. Compilar el APK en local
+
+Hay dos caminos principales y una alternativa con EAS local:
+
+* **Debug con Expo CLI (`npx expo run:android --device`):** genera `android/`, compila la variante debug, la instala en el dispositivo conectado por USB (o en un emulador) y arranca Metro. Deja el APK en `android/app/build/outputs/apk/debug/app-debug.apk`, pero esa variante necesita Metro para cargar el JavaScript y está pensada para desarrollar.
+
+  ```bash
+  npx expo run:android --device
+  ```
+
+* **APK autónomo en release con Gradle (la opción principal de este tema):** entra en `android/` y ejecuta Gradle en release. El archivo queda en `android/app/build/outputs/apk/release/app-release.apk`, ya incluye el bundle de JavaScript y funciona sin ordenador ni Metro, así que se puede copiar e instalar en cualquier móvil Android. Para uso personal va firmado con la clave de debug de la plantilla; para subirlo a una tienda necesitas tu propia clave de subida (parte OPTIONAL).
+
+  ```bash
+  cd android
+  ./gradlew assembleRelease       # macOS / Linux
+  gradlew.bat assembleRelease     # Windows
+  cd ..
+  ```
+
+* **EAS Build local (alternativa):** ejecuta en tu máquina el mismo build que haría la nube de Expo usando un perfil de `eas.json` con `android.buildType: "apk"`. Requiere `eas-cli` y el SDK/NDK de Android; está soportado oficialmente en Linux y macOS (en Windows, mediante WSL). El `.apk` se copia a la carpeta actual del proyecto al terminar.
+
+  ```bash
+  npx eas-cli build --platform android --profile preview --local
+  ```
+
+### 5. Pasar el APK al móvil e instalarlo
+
+1. Conecta el móvil por USB en modo **transferencia de archivos**, copia `app-release.apk` a la carpeta **Descargas** y ábrelo desde el gestor de archivos del teléfono.
+2. Android pedirá permitir **"Instalar apps desconocidas"** para esa app; acepta e instala. Si Play Protect avisa de que la app no es reconocida, elige **"Instalar de todas formas"**.
+3. Para futuras actualizaciones con el mismo paquete basta reinstalar; si cambias de firma, desinstala antes la versión anterior.
+
+Si prefieres instalar desde la terminal con la Depuración USB activada:
+
+```bash
+adb devices
+adb install -r android/app/build/outputs/apk/release/app-release.apk
+```
+
+Una vez instalada, la app se abre desde el cajón de aplicaciones como cualquier otra y no necesita Expo Go ni el ordenador.
+
+### OPTIONAL: Publicar en tiendas y actualizaciones OTA con EAS
+
+Publicar en las tiendas es opcional y no es necesario para probar tu APK en tus dispositivos. Si quieres distribuir la app al público, **EAS Build** compila en la nube de Expo (sin necesitar Mac para iOS) usando perfiles de `eas.json`, **EAS Submit** envía el paquete a las tiendas y **EAS Update** permite publicar cambios de JavaScript sin pasar por revisión.
+
+#### Instalar EAS CLI e iniciar sesión
 
 ```bash
 npm install -g eas-cli   # o usar npx eas-cli
@@ -678,9 +758,7 @@ eas whoami
 
 En la primera compilación, EAS vincula el proyecto creando un `projectId` en `app.json` y genera `eas.json` con `eas build:configure` si no existe. El plan gratuito incluye builds en cola en los servidores de Expo.
 
-### 3. Perfiles de compilación en `eas.json`
-
-`eas.json` define perfiles para cada necesidad. Se elige con `--profile` al compilar:
+#### Perfiles de compilación en `eas.json`
 
 * **`development`:** genera un Development Client con `developmentClient: true` y `distribution: 'internal'` para probar módulos nativos.
 * **`preview`:** genera un instalador interno (APK en Android, `buildType: 'apk'`) para testers o QA.
@@ -709,43 +787,25 @@ En la primera compilación, EAS vincula el proyecto creando un `projectId` en `a
 }
 ```
 
-### 4. Identificadores y versionado en `app.json`
-
-Antes de compilar revisa `app.json`: `name` y `slug`, `version` (`1.0.0`), `orientation`, `icon`, splash/`adaptiveIcon` de Android y `userInterfaceStyle`. Para publicar cada plataforma debe tener un identificador único: `ios.bundleIdentifier` (por ejemplo `com.tuempresa.temariorn`) y `android.package`. Si usas librerías nativas con permisos (cámara, ubicación), añade sus plugins y permisos. Cada nueva subida a las tiendas requiere subir `version` o `buildNumber`.
-
-```json
-{
-  "expo": {
-    "name": "Temario React Native",
-    "slug": "MiApp",
-    "version": "1.0.0",
-    "ios": { "bundleIdentifier": "com.tuempresa.temariorn" },
-    "android": { "package": "com.tuempresa.temariorn" }
-  }
-}
-```
-
-### 5. Compilar en la nube con `eas build`
+#### Compilar en la nube, enviar a tiendas y publicar por OTA
 
 ```bash
-eas build --platform android --profile preview
-eas build --platform ios --profile production
+# Compilar en la nube (production = .aab/.ipa, preview = APK interno)
+eas build --platform android --profile production
 eas build --platform all --profile production
 eas build:list
-```
 
-El comando sube el código y compila en los servidores de Expo. La primera vez EAS crea y guarda las credenciales de firma (keystore de Android, certificados y provisioning profile de iOS) para que no tengas que gestionarlas a mano. Al terminar ofrece un enlace y un QR para descargar e instalar el archivo; `eas build:list` consulta el historial.
-
-### 6. Publicar en tiendas y actualizaciones OTA
-
-```bash
+# Enviar a Google Play Console / App Store Connect
 eas submit --platform android --profile production
 eas submit --platform ios --profile production
+
+# Publicar cambios solo de JavaScript/assets por OTA
+eas update --branch production --message "Corrección de apuntes"
 ```
 
-Con `eas submit` se sube el `.aab` a Google Play Console; en iOS se envía a App Store Connect (requiere cuenta de Apple Developer y revisión). **EAS Update** (`eas update --branch production --message "Corrección de apuntes"`) publica cambios de JavaScript y assets por OTA: los usuarios reciben la actualización sin reinstalar, siempre que no cambies código nativo. Para cambios nativos o de versión hay que compilar y volver a enviar a las tiendas.
+La primera vez EAS crea y guarda las credenciales de firma (keystore de Android, certificados y provisioning profile de iOS) para que no tengas que gestionarlas a mano. `eas submit` sube el `.aab` a Google Play Console (requiere cuenta de Google Play y cuenta de servicio configurada); en iOS se envía a App Store Connect (requiere cuenta de Apple Developer y revisión). **EAS Update** publica cambios de JavaScript y assets por OTA: los usuarios reciben la actualización sin reinstalar, siempre que no cambies código nativo; para cambios nativos o de versión hay que compilar y volver a enviar a las tiendas.
 
-> **Laboratorio:** en `/tema7/sample` puedes explorar los tres perfiles de `eas.json`, comparar Expo Go / Development Build / Preview / Production y recorrer un checklist interactivo de publicación.
+> **Laboratorio:** en `/tema7/sample` puedes elegir entre las formas de compilar en local, comparar Expo Go / debug local / APK release / EAS, recorrer un checklist de 5 pasos hasta instalar el APK en tu Android y consultar la tarjeta OPTIONAL de perfiles de `eas.json` para publicar en tiendas.
 
 ---
 

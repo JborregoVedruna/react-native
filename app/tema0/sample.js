@@ -100,7 +100,7 @@ cd TemarioReactNative
 # 3) iPhone: escanea el QR con la cámara del sistema
 # 4) Asegúrate de que el móvil y el ordenador están en la misma red Wi-Fi`,
     detalle:
-      'Expo Go descarga el bundle JavaScript del servidor y lo ejecuta en tu teléfono. Al cambiar un archivo en tu editor, la pantalla del móvil se actualiza al instante sin volver a escanear. Cuando añadas código nativo propio, cambiarás Expo Go por un Development Build (se explica en el Tema 7).',
+      'Expo Go descarga el bundle JavaScript del servidor y lo ejecuta en tu teléfono. Al cambiar un archivo en tu editor, la pantalla del móvil se actualiza al instante sin volver a escanear. Cuando añadas código nativo propio o quieras instalar tu propia app, tocará compilar un build (se explica en el Tema 7).',
     comprobacion:
       'Ves la pantalla inicial de la app en el móvil. Prueba a modificar un texto en app/index.js y guarda: debe cambiar al instante.',
   },

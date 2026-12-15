@@ -139,10 +139,10 @@ function StackNavegacion() {
           options={{ title: 'Ejemplo Práctico T6' }}
         />
 
-        {/* Tema 7: Compilación y Publicación (EAS Build) */}
+        {/* Tema 7: Compilación local (APK para el móvil; publicación OPTIONAL) */}
         <Stack.Screen
           name="tema7/index"
-          options={{ title: 'Tema 7: EAS Build' }}
+          options={{ title: 'Tema 7: Build local y APK' }}
         />
         <Stack.Screen
           name="tema7/sample"

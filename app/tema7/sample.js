@@ -1,11 +1,19 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 7 (`/tema7/sample`).
  *
- * No compila nada real (eso se hace en la nube de Expo con `eas build`):
- * 1. Selector interactivo de los perfiles de `eas.json` (development, preview y production).
- * 2. Comparativa entre Expo Go, Development Build y los binarios de preview/production.
- * 3. Checklist de publicación (iniciar sesión, configurar, compilar, enviar y actualizar).
- * 4. Bloque de código de referencia con `eas.json`, `app.json` y los comandos EAS.
+ * No compila nada real: simula el proceso de compilar la app en local para
+ * obtener un APK e instalarlo en un móvil Android. La publicación en tiendas
+ * con EAS queda separada como parte OPTIONAL.
+ *
+ * Contenido:
+ * 1. Selector de formas de compilar el APK en local (debug con Expo CLI,
+ *    release con Gradle y EAS Build local).
+ * 2. Comparativa entre Expo Go, build local debug, APK local release y EAS.
+ * 3. Checklist interactivo de 5 pasos: preparar el entorno, configurar
+ *    app.json/prebuild, compilar el APK, pasarlo al móvil e instalarlo.
+ * 4. Detalle del paso seleccionado con su comando y su comprobación.
+ * 5. Bloque de código de referencia con el flujo local completo.
+ * 6. Tarjeta OPTIONAL para publicar en tiendas con EAS Build, Submit y Update.
  */
 
 import { useState } from 'react';
@@ -16,9 +24,223 @@ import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
 
 /**
- * Perfiles que se pueden declarar dentro de `build` en `eas.json`.
- * Cada perfil responde a una necesidad distinta: desarrollar con módulos nativos,
- * repartir una versión interna a testers o generar el paquete para las tiendas.
+ * Formas de compilar la app en local para obtener un APK.
+ * Cada opción indica cuándo usarla, qué necesita, dónde deja el APK y el
+ * comando exacto.
+ *
+ * @type {Array<{
+ *   id: string,
+ *   nombre: string,
+ *   paraQue: string,
+ *   necesita: string,
+ *   salida: string,
+ *   comando: string,
+ *   nota: string
+ * }>}
+ */
+const MODOS_COMPILACION = [
+  {
+    id: 'debug',
+    nombre: 'Debug con Expo CLI',
+    paraQue:
+      'Es la opción rápida para desarrollar: genera android/ si no existe, compila la variante debug, la instala en el móvil conectado por USB (o en el emulador) y arranca Metro para servir el JavaScript con Fast Refresh.',
+    necesita: 'Móvil con Depuración USB o emulador + Android Studio/SDK',
+    salida: 'android/app/build/outputs/apk/debug/app-debug.apk',
+    comando: `# Con el móvil conectado por USB o un emulador encendido
+npx expo run:android --device
+
+# La app instalada depende de Metro: para abrirla después usa
+npx expo start y pulsa "a"`,
+    nota: 'La variante debug no es autónoma: si desconectas el ordenador y cierras Metro no cargará el JavaScript. Para instalar la app en un móvil sin ordenador usa la opción release con Gradle.',
+  },
+  {
+    id: 'release',
+    nombre: 'APK release con Gradle',
+    paraQue:
+      'Genera un APK autónomo con el bundle de JavaScript ya incluido: se copia al móvil, se instala y funciona sin ordenador ni Metro. Es el camino principal de este tema para llevar la app a un teléfono Android.',
+    necesita: 'Android Studio/SDK + JDK y npx expo prebuild --platform android',
+    salida: 'android/app/build/outputs/apk/release/app-release.apk',
+    comando: `# 1) Generar la carpeta android/ a partir de app.json
+npx expo prebuild --platform android
+
+# 2) Compilar en release
+cd android
+./gradlew assembleRelease   # Windows: gradlew.bat assembleRelease
+cd ..`,
+    nota: 'Para uso personal en tu móvil va firmado con la clave de debug de la plantilla. Para subirlo a una tienda necesitas tu propia clave de subida (se explica en la parte OPTIONAL).',
+  },
+  {
+    id: 'eas-local',
+    nombre: 'EAS Build local',
+    paraQue:
+      'Ejecuta en tu propia máquina el mismo tipo de build que haría la nube de Expo usando un perfil de eas.json. Con android.buildType: "apk" obtienes un APK instalable.',
+    necesita: 'eas-cli, Android SDK/NDK y Linux o macOS (en Windows, mediante WSL)',
+    salida: 'El .apk se copia a la carpeta actual del proyecto al terminar',
+    comando: `// eas.json (perfil preview)
+"preview": {
+  "distribution": "internal",
+  "android": { "buildType": "apk" }
+}
+
+# Compilar en local (no sube el proyecto a los servidores de Expo)
+npx eas-cli build --platform android --profile preview --local`,
+    nota: 'No confundas --local con el build en la nube: todo se compila en tu ordenador. EAS local no está soportado oficialmente en Windows; en Windows se usa WSL.',
+  },
+];
+
+/**
+ * Comparativa de los cuatro entornos por los que pasa una app Expo.
+ * Sirve para decidir cuándo basta con Expo Go, cuándo conviene un APK local
+ * y cuándo se elige EAS Build (publicación OPTIONAL).
+ *
+ * @type {Array<{
+ *   id: string,
+ *   nombre: string,
+ *   contenedor: string,
+ *   modulosNativos: string,
+ *   instalar: string
+ * }>}
+ */
+const ENTORNOS = [
+  {
+    id: 'expo-go',
+    nombre: 'Expo Go',
+    contenedor: 'App genérica de Expo (ya trae módulos fijos)',
+    modulosNativos: 'Solo los incluidos en Expo Go',
+    instalar: 'Se descarga de la tienda y se escanea un QR con npx expo start',
+  },
+  {
+    id: 'debug-local',
+    nombre: 'Build local en debug',
+    contenedor: 'Tu propia app en modo desarrollo',
+    modulosNativos: 'Todos los que añadas con npx expo install',
+    instalar: 'npx expo run:android --device (instala y usa Metro)',
+  },
+  {
+    id: 'apk-release',
+    nombre: 'APK local en release',
+    contenedor: 'Instalador autónomo de tu app',
+    modulosNativos: 'Todos, compilados en release',
+    instalar: 'gradlew assembleRelease y copiar el APK al móvil',
+  },
+  {
+    id: 'eas',
+    nombre: 'EAS Build (OPTIONAL)',
+    contenedor: 'Binario firmado en la nube para tiendas',
+    modulosNativos: 'Todos, con firma de distribución',
+    instalar: 'eas build --profile production + eas submit',
+  },
+];
+
+/**
+ * Pasos recomendados para pasar del código al APK instalado en el móvil.
+ * Cada paso incluye el comando exacto y qué comprobar antes de continuar.
+ *
+ * @type {Array<{
+ *   id: string,
+ *   titulo: string,
+ *   donde: string,
+ *   detalle: string,
+ *   comando: string,
+ *   comprobacion: string
+ * }>}
+ */
+const PASOS_APK_LOCAL = [
+  {
+    id: 'preparar',
+    titulo: 'Preparar Android Studio, SDK y JDK',
+    donde: 'Android Studio y terminal',
+    detalle:
+      'Instala Android Studio y, en su asistente, deja marcados Android SDK, Android SDK Platform-Tools y Build-Tools. Android Studio incluye un JDK: si compilas desde la terminal, comprueba que JAVA_HOME apunta a él. Verifica la instalación con adb version y npx expo-doctor. Para instalar por USB en un móvil, activa en el teléfono las Opciones de desarrollador y la Depuración USB.',
+    comando: `# Comprobar Android SDK / adb (Platform-Tools)
+adb version
+
+# Comprobar dependencias y configuración del proyecto
+npx expo-doctor
+
+# Si la terminal no encuentra el JDK, apunta JAVA_HOME al que incluye
+# Android Studio (por ejemplo, .../Android Studio/jbr)`,
+    comprobacion:
+      'adb version muestra una versión y npx expo-doctor termina sin errores; adb devices lista tu móvil si tienes la Depuración USB activada.',
+  },
+  {
+    id: 'configurar',
+    titulo: 'Configurar app.json y generar la carpeta android/',
+    donde: 'app.json y terminal',
+    detalle:
+      'Revisa app.json: name, slug, version, icon y, sobre todo, android.package, un identificador único como com.tuempresa.temariorn. Después ejecuta npx expo prebuild --platform android para generar la carpeta android/ con el proyecto de Gradle (Continuous Native Generation). Esa carpeta no se edita a mano; si cambias app.json o añades un módulo nativo, vuelve a generarla con --clean.',
+    comando: `// app.json (fragmento)
+{
+  "expo": {
+    "name": "Temario React Native",
+    "slug": "MiApp",
+    "version": "1.0.0",
+    "android": { "package": "com.tuempresa.temariorn" }
+  }
+}
+
+# Generar las carpetas nativas de Android
+npx expo prebuild --platform android`,
+    comprobacion:
+      'Existe la carpeta android/ con gradlew (o gradlew.bat) y app.json tiene un android.package único.',
+  },
+  {
+    id: 'compilar',
+    titulo: 'Compilar el APK en local',
+    donde: 'Carpeta android/ (Gradle)',
+    detalle:
+      'Entra en android/ y ejecuta Gradle en release. La primera vez descarga dependencias y puede tardar varios minutos. El APK resultante incluye el bundle de JavaScript y funciona sin Metro. Si lo que quieres es desarrollar con el móvil conectado por USB, usa npx expo run:android --device: compila e instala la variante debug y arranca Metro.',
+    comando: `cd android
+
+# macOS / Linux
+./gradlew assembleRelease
+# Windows
+# gradlew.bat assembleRelease
+
+cd ..
+
+# Alternativa para desarrollo con USB (variante debug + Metro):
+# npx expo run:android --device`,
+    comprobacion:
+      'Termina con BUILD SUCCESSFUL y existe android/app/build/outputs/apk/release/app-release.apk.',
+  },
+  {
+    id: 'pasar',
+    titulo: 'Pasar el APK al móvil',
+    donde: 'USB o adb',
+    detalle:
+      'Conecta el teléfono por USB en modo transferencia de archivos y copia app-release.apk a la carpeta Descargas. Si prefieres instalarlo desde la terminal, activa la Depuración USB y usa adb install -r: adb devices debe listar antes tu dispositivo.',
+    comando: `# Opción A: copiar el archivo por USB (modo transferencia de archivos)
+# a la carpeta Descargas del móvil
+
+# Opción B: instalarlo directamente desde el ordenador con adb
+adb devices
+adb install -r android/app/build/outputs/apk/release/app-release.apk`,
+    comprobacion:
+      'adb devices muestra tu dispositivo como "device" o el archivo app-release.apk aparece en Descargas en el gestor de archivos del móvil.',
+  },
+  {
+    id: 'instalar',
+    titulo: 'Instalar y probar la app en el móvil',
+    donde: 'Móvil Android',
+    detalle:
+      'Abre el archivo desde el gestor de archivos del teléfono. Android pedirá permitir "Instalar apps desconocidas" para esa aplicación; acepta. Si Play Protect avisa de que no reconoce la app, pulsa "Instalar de todas formas". Para actualizar con el mismo paquete basta reinstalar; si cambias de firma, desinstala antes la versión anterior. Al abrirla ya no necesita Expo Go ni ordenador.',
+    comando: `# En el móvil:
+# 1. Abrir Descargas -> app-release.apk
+# 2. Permitir instalar apps desconocidas para el gestor de archivos
+# 3. Play Protect -> Instalar de todas formas
+# 4. Abrir "Temario React Native"
+
+# Si falla la instalación por una firma distinta:
+adb uninstall com.tuempresa.temariorn`,
+    comprobacion:
+      'La app aparece en el cajón de aplicaciones con su icono y se abre sin pedir Expo Go ni Metro.',
+  },
+];
+
+/**
+ * Perfiles de `eas.json` para la parte OPTIONAL de publicación en tiendas.
+ * La app local no los necesita: solo se usan al compilar en la nube con EAS.
  *
  * @type {Array<{
  *   id: string,
@@ -35,7 +257,7 @@ const PERFILES_EAS = [
     id: 'development',
     nombre: 'development',
     paraQue:
-      'Crea un Development Client (una versión de desarrollo de tu propia app) para probar módulos nativos que Expo Go no incluye. Se instala en el móvil o emulador y se conecta al servidor de Metro igual que Expo Go, conservando Fast Refresh.',
+      'Crea un Development Client (una versión de desarrollo de tu propia app) para probar módulos nativos que Expo Go no incluye. Se instala en el móvil o emulador y se conecta a Metro igual que Expo Go, conservando Fast Refresh.',
     distribucion: 'internal',
     formato: 'Development Client (developmentClient: true)',
     comando: 'eas build --platform android --profile development',
@@ -48,7 +270,7 @@ const PERFILES_EAS = [
     id: 'preview',
     nombre: 'preview',
     paraQue:
-      'Genera un instalador interno para testers o QA sin pasar por las tiendas. En Android se suele pedir un APK instalable directamente con un QR; en iOS se firma con un perfil de aprovisionamiento interno.',
+      'Genera un instalador interno para testers o QA sin pasar por las tiendas. En Android pide un APK instalable con un QR; en iOS se firma con un perfil de aprovisionamiento interno.',
     distribucion: 'internal',
     formato: 'APK en Android / build interno en iOS',
     comando: 'eas build --platform android --profile preview',
@@ -73,127 +295,8 @@ const PERFILES_EAS = [
 ];
 
 /**
- * Comparativa de los cuatro entornos por los que pasa una app Expo.
- * Sirve para decidir cuándo basta con Expo Go y cuándo hace falta un build propio.
- *
- * @type {Array<{
- *   id: string,
- *   nombre: string,
- *   contenedor: string,
- *   modulosNativos: string,
- *   instalar: string
- * }>}
- */
-const ENTORNOS = [
-  {
-    id: 'expo-go',
-    nombre: 'Expo Go',
-    contenedor: 'App genérica de Expo (ya trae módulos fijos)',
-    modulosNativos: 'Solo los incluidos en Expo Go',
-    instalar: 'Se descarga de la tienda y se escanea un QR',
-  },
-  {
-    id: 'development-build',
-    nombre: 'Development Build',
-    contenedor: 'Tu propia app en modo desarrollo',
-    modulosNativos: 'Todos los que añadas con npx expo install',
-    instalar: 'Se compila con eas build --profile development',
-  },
-  {
-    id: 'preview',
-    nombre: 'Preview',
-    contenedor: 'Instalador interno de tu app',
-    modulosNativos: 'Todos, ya compilados en release',
-    instalar: 'Se compila con eas build --profile preview (APK/QR)',
-  },
-  {
-    id: 'production',
-    nombre: 'Production',
-    contenedor: 'Paquete firmado para tiendas',
-    modulosNativos: 'Todos, con firma de distribución',
-    instalar: 'eas build --profile production + eas submit',
-  },
-];
-
-/**
- * Pasos recomendados para llevar la app de Expo Go a las tiendas.
- * Cada paso incluye el comando exacto y qué comprobar antes de continuar.
- *
- * @type {Array<{
- *   id: string,
- *   titulo: string,
- *   donde: string,
- *   detalle: string,
- *   comando: string,
- *   comprobacion: string
- * }>}
- */
-const PASOS_PUBLICACION = [
-  {
-    id: 'cli',
-    titulo: 'Instalar EAS CLI e iniciar sesión',
-    donde: 'Terminal de tu ordenador',
-    detalle:
-      'EAS CLI es la herramienta oficial de Expo para compilar, enviar a tiendas y publicar actualizaciones. Se instala de forma global con npm (o se ejecuta con npx eas-cli). Después inicia sesión con tu cuenta de Expo y comprueba con whoami que estás identificado.',
-    comando: `npm install -g eas-cli
-eas login
-eas whoami`,
-    comprobacion:
-      'eas whoami muestra tu nombre de usuario de Expo sin pedir credenciales de nuevo.',
-  },
-  {
-    id: 'configurar',
-    titulo: 'Configurar el proyecto y sus identificadores',
-    donde: 'app.json y eas.json',
-    detalle:
-      'eas build:configure crea eas.json y vincula el proyecto con tu cuenta de Expo (añade un projectId). Antes de compilar revisa app.json: name, slug, version, icono y, sobre todo, ios.bundleIdentifier y android.package, que deben ser identificadores únicos que no se repitan en las tiendas. Las carpetas ios/ y android/ no se editan a mano: se generan al compilar.',
-    comando: `eas build:configure
-
-# app.json (fragmento)
-# "ios": { "bundleIdentifier": "com.tuempresa.temariorn" }
-# "android": { "package": "com.tuempresa.temariorn" }`,
-    comprobacion:
-      'Existen eas.json y un projectId en app.json; bundleIdentifier y package están completos y son únicos.',
-  },
-  {
-    id: 'compilar',
-    titulo: 'Compilar en la nube con eas build',
-    donde: 'Servidores de Expo',
-    detalle:
-      'El comando sube tu código, elige el perfil indicado con --profile y compila el binario en los servidores de Expo (no necesitas un Mac para iOS). La primera vez EAS genera y guarda las credenciales de firma (keystore de Android, certificados de iOS) de forma automática. Al terminar ofrece un enlace y un QR de descarga.',
-    comando: `eas build --platform android --profile preview
-eas build --platform ios --profile production
-eas build --platform all --profile production
-eas build:list`,
-    comprobacion:
-      'La terminal muestra un enlace al build, un QR para instalar el APK de preview y el estado finishes sin errores.',
-  },
-  {
-    id: 'enviar',
-    titulo: 'Enviar a Google Play y App Store con eas submit',
-    donde: 'Google Play Console / App Store Connect',
-    detalle:
-      'eas submit sube automáticamente el último build de production a Google Play Console o a App Store Connect. En Android necesita la cuenta de servicio de Google Play configurada; en iOS requiere una cuenta de Apple Developer y pasa por la revisión de Apple antes de publicarse.',
-    comando: `eas submit --platform android --profile production
-eas submit --platform ios --profile production`,
-    comprobacion:
-      'El build aparece en Google Play Console (pista de pruebas) o en App Store Connect (TestFlight) listo para revisión.',
-  },
-  {
-    id: 'actualizar',
-    titulo: 'Publicar cambios JS sin revisión con eas update',
-    donde: 'Actualización OTA (Over The Air)',
-    detalle:
-      'Si solo cambias JavaScript, estilos o assets (no añades ni actualizas código nativo), eas update publica esa nueva versión en un canal por OTA: los usuarios la reciben al abrir la app sin reinstalar. Si cambias módulos nativos, permisos o la versión, hay que volver a compilar con eas build y enviar a las tiendas.',
-    comando: `eas update --branch production --message "Corrección de apuntes"
-eas update:list`,
-    comprobacion:
-      'eas update:list muestra la actualización publicada en la rama production y la app la descarga al reabrirse.',
-  },
-];
-
-/**
- * Ruta `/tema7/sample`: simulador interactivo de EAS Build y publicación.
+ * Ruta `/tema7/sample`: simulador interactivo de compilación local e
+ * instalación del APK, con la publicación en tiendas como parte OPTIONAL.
  *
  * @returns {JSX.Element} Pantalla interactiva del Tema 7.
  */
@@ -201,25 +304,29 @@ export default function Tema7Sample() {
   // Paso 1: Paleta global para respetar el modo claro/oscuro.
   const { colores } = useProgreso();
 
-  // Paso 2: Perfil de eas.json seleccionado en el selector de la tarjeta 1.
-  const [indicePerfil, setIndicePerfil] = useState(0);
+  // Paso 2: Forma de compilación local seleccionada en la tarjeta 1.
+  const [indiceModo, setIndiceModo] = useState(0);
 
-  // Paso 3: Índice del paso de publicación que se muestra en detalle.
+  // Paso 3: Índice del paso del checklist que se muestra en detalle.
   const [indicePaso, setIndicePaso] = useState(0);
 
-  // Paso 4: Mapa de pasos marcados como hechos por el alumno ({ cli: true... }).
+  // Paso 4: Mapa de pasos marcados como hechos por el alumno ({ preparar: true... }).
   const [pasosCompletados, setPasosCompletados] = useState({});
 
-  // Paso 5: Datos derivados del perfil, paso y progreso actuales.
+  // Paso 5: Perfil de EAS seleccionado en la tarjeta OPTIONAL de publicación.
+  const [indicePerfil, setIndicePerfil] = useState(0);
+
+  // Paso 6: Datos derivados del modo, paso, perfil y progreso actuales.
+  const modoActual = MODOS_COMPILACION[indiceModo];
+  const pasoActual = PASOS_APK_LOCAL[indicePaso];
   const perfilActual = PERFILES_EAS[indicePerfil];
-  const pasoActual = PASOS_PUBLICACION[indicePaso];
   const esPrimerPaso = indicePaso === 0;
-  const esUltimoPaso = indicePaso === PASOS_PUBLICACION.length - 1;
-  const cantidadCompletados = PASOS_PUBLICACION.filter(
+  const esUltimoPaso = indicePaso === PASOS_APK_LOCAL.length - 1;
+  const cantidadCompletados = PASOS_APK_LOCAL.filter(
     (paso) => pasosCompletados[paso.id]
   ).length;
   const porcentajeCompletado = Math.round(
-    (cantidadCompletados / PASOS_PUBLICACION.length) * 100
+    (cantidadCompletados / PASOS_APK_LOCAL.length) * 100
   );
   const pasoHecho = Boolean(pasosCompletados[pasoActual.id]);
 
@@ -238,7 +345,7 @@ export default function Tema7Sample() {
    * @returns {void}
    */
   function irPasoSiguiente() {
-    setIndicePaso((indice) => Math.min(PASOS_PUBLICACION.length - 1, indice + 1));
+    setIndicePaso((indice) => Math.min(PASOS_APK_LOCAL.length - 1, indice + 1));
   }
 
   /**
@@ -256,11 +363,11 @@ export default function Tema7Sample() {
 
   return (
     <PantallaEjemplo
-      titulo="De Expo Go a las tiendas con EAS Build"
-      descripcion="Elige un perfil de eas.json, compara los entornos de compilación y recorre el checklist para publicar tu app en Google Play y App Store."
+      titulo="Compila tu APK en local e instálalo en el móvil"
+      descripcion="Elige cómo compilar en local, recorre el checklist hasta tener el APK instalado en tu Android y, si quieres, consulta la parte OPTIONAL de publicación en tiendas con EAS."
     >
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 1: Selector de perfiles de eas.json
+          TARJETA 1: Selector de formas de compilar en local
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -269,25 +376,26 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          1. Perfiles de eas.json
+          1. Formas de compilar el APK en local
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          eas.json agrupa la configuración de compilación en perfiles. Elige uno
-          para ver para qué sirve, qué formato genera y con qué comando se lanza:
+          Para tener un APK en tu ordenador hay tres caminos. Elige uno para ver
+          cuándo usarlo, qué necesita, dónde deja el archivo y con qué comando
+          se lanza:
         </Text>
 
-        {/* Chips para seleccionar el perfil de compilación. */}
+        {/* Chips para seleccionar la forma de compilación local. */}
         <View style={styles.opcionesFila}>
-          {PERFILES_EAS.map((perfil, indice) => {
-            const activo = indice === indicePerfil;
+          {MODOS_COMPILACION.map((modo, indice) => {
+            const activo = indice === indiceModo;
 
             return (
               <Pressable
-                key={perfil.id}
+                key={modo.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: activo }}
-                onPress={() => setIndicePerfil(indice)}
+                onPress={() => setIndiceModo(indice)}
                 style={[
                   styles.chip,
                   {
@@ -304,14 +412,14 @@ export default function Tema7Sample() {
                     { color: activo ? '#ffffff' : colores.textoSecundario },
                   ]}
                 >
-                  {perfil.nombre}
+                  {modo.nombre}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        {/* Detalle del perfil seleccionado. */}
+        {/* Detalle del modo de compilación seleccionado. */}
         <View
           style={[
             styles.detallePerfil,
@@ -319,34 +427,35 @@ export default function Tema7Sample() {
           ]}
         >
           <Text style={[styles.detalleTitulo, { color: colores.textoPrincipal }]}>
-            Perfil "{perfilActual.nombre}"
+            {modoActual.nombre}
           </Text>
           <Text style={[styles.detalleTexto, { color: colores.textoSecundario }]}>
-            {perfilActual.paraQue}
+            {modoActual.paraQue}
           </Text>
 
           <View style={styles.filaDato}>
             <Text style={[styles.etiqueta, { color: colores.textoSecundario }]}>
-              Distribución
+              Necesita
             </Text>
             <Text style={[styles.valor, { color: colores.primario }]}>
-              {perfilActual.distribucion}
+              {modoActual.necesita}
             </Text>
           </View>
           <View style={styles.filaDato}>
             <Text style={[styles.etiqueta, { color: colores.textoSecundario }]}>
-              Formato
+              APK en
             </Text>
             <Text style={[styles.valor, { color: colores.primario }]}>
-              {perfilActual.formato}
+              {modoActual.salida}
             </Text>
           </View>
         </View>
 
-        {/* Configuración del perfil y comando para lanzarlo. */}
-        <CajaCodigo
-          codigo={`// eas.json → "build"\n${perfilActual.configuracion}\n\n# Compilar con este perfil\n${perfilActual.comando}`}
-        />
+        {/* Comando del modo seleccionado y nota práctica. */}
+        <CajaCodigo codigo={modoActual.comando} />
+        <Text style={[styles.detalleTexto, { color: colores.textoSecundario }]}>
+          {modoActual.nota}
+        </Text>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
@@ -359,13 +468,13 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          2. Expo Go, Development Build, Preview y Production
+          2. Expo Go, debug local, APK release y EAS
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Expo Go basta para aprender y prototipar, pero no puede incluir
-          módulos nativos propios ni generar los paquetes que piden las tiendas.
-          Estas son las diferencias clave:
+          Expo Go basta para aprender y prototipar, pero no genera tu propio
+          instalador. Un build local en debug sirve para desarrollar con USB; el
+          APK local en release es autónomo; EAS es la vía opcional para tiendas:
         </Text>
 
         {ENTORNOS.map((entorno) => (
@@ -396,7 +505,7 @@ export default function Tema7Sample() {
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: Checklist de publicación
+          TARJETA 3: Checklist del APK local
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -405,11 +514,11 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          3. Checklist de publicación
+          3. Checklist: del código al APK en el móvil
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Pasos completados: {cantidadCompletados} de {PASOS_PUBLICACION.length}{' '}
+          Pasos completados: {cantidadCompletados} de {PASOS_APK_LOCAL.length}{' '}
           ({porcentajeCompletado}%)
         </Text>
 
@@ -429,7 +538,7 @@ export default function Tema7Sample() {
         </View>
 
         {/* Lista de pasos: pulsar uno lo selecciona para ver su detalle. */}
-        {PASOS_PUBLICACION.map((paso, indice) => {
+        {PASOS_APK_LOCAL.map((paso, indice) => {
           const completado = Boolean(pasosCompletados[paso.id]);
           const activo = indice === indicePaso;
 
@@ -470,7 +579,7 @@ export default function Tema7Sample() {
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 4: Detalle del paso de publicación seleccionado
+          TARJETA 4: Detalle del paso seleccionado
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -479,7 +588,7 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Paso {indicePaso + 1} de {PASOS_PUBLICACION.length}: {pasoActual.titulo}
+          Paso {indicePaso + 1} de {PASOS_APK_LOCAL.length}: {pasoActual.titulo}
         </Text>
 
         {/* Insignia con el lugar donde se ejecuta el paso. */}
@@ -538,7 +647,7 @@ export default function Tema7Sample() {
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 5: Código de referencia completo
+          TARJETA 5: Código de referencia local
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -547,54 +656,141 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          5. Código de referencia
+          5. Código de referencia: compilar e instalar en local
         </Text>
 
         <CajaCodigo
-          codigo={`// eas.json (perfiles de compilación)
-{
-  "cli": { "version": ">= 16.0.0" },
-  "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal"
-    },
-    "preview": {
-      "distribution": "internal",
-      "android": { "buildType": "apk" }
-    },
-    "production": {
-      "autoIncrement": true,
-      "android": { "buildType": "app-bundle" }
-    }
-  },
-  "submit": {
-    "production": {}
-  }
-}
-
-// app.json (identificadores únicos para las tiendas)
+          codigo={`// app.json (datos para compilar e instalar)
 {
   "expo": {
     "name": "Temario React Native",
     "slug": "MiApp",
     "version": "1.0.0",
-    "ios": { "bundleIdentifier": "com.tuempresa.temariorn" },
+    "icon": "./assets/icon.png",
     "android": { "package": "com.tuempresa.temariorn" }
   }
 }
 
-# Flujo completo con EAS
+# 1) Generar las carpetas nativas (CNG: android/ no se edita a mano)
+npx expo prebuild --platform android
+
+# 2A) Opción rápida para desarrollar: compila debug, instala por USB y abre Metro
+npx expo run:android --device
+#    APK debug: android/app/build/outputs/apk/debug/app-debug.apk
+
+# 2B) APK autónomo (release): incluye el JavaScript y funciona sin ordenador
+cd android
+./gradlew assembleRelease       # Windows: gradlew.bat assembleRelease
+cd ..
+#    APK final: android/app/build/outputs/apk/release/app-release.apk
+
+# 3) Copiar el APK al móvil por USB (modo transferencia de archivos)
+#    y abrirlo desde el gestor de archivos, o instalar con adb:
+adb devices
+adb install -r android/app/build/outputs/apk/release/app-release.apk`}
+        />
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 6 (OPTIONAL): Publicación en tiendas con EAS
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          OPTIONAL. Publicar en tiendas con EAS Build
+        </Text>
+
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          Esta parte es opcional: para instalar tu APK en tus propios móviles no
+          la necesitas. Si quieres distribuir la app en Google Play o App Store,
+          EAS compila en la nube con perfiles de eas.json y gestiona las
+          credenciales de firma. Elige un perfil para ver qué genera:
+        </Text>
+
+        {/* Chips para seleccionar el perfil de publicación. */}
+        <View style={styles.opcionesFila}>
+          {PERFILES_EAS.map((perfil, indice) => {
+            const activo = indice === indicePerfil;
+
+            return (
+              <Pressable
+                key={perfil.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activo }}
+                onPress={() => setIndicePerfil(indice)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: activo
+                      ? colores.primario
+                      : colores.superficie,
+                    borderColor: activo ? colores.primario : colores.borde,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipTexto,
+                    { color: activo ? '#ffffff' : colores.textoSecundario },
+                  ]}
+                >
+                  {perfil.nombre}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Detalle del perfil de publicación seleccionado. */}
+        <View
+          style={[
+            styles.detallePerfil,
+            { backgroundColor: colores.superficieSecundaria },
+          ]}
+        >
+          <Text style={[styles.detalleTitulo, { color: colores.textoPrincipal }]}>
+            Perfil "{perfilActual.nombre}"
+          </Text>
+          <Text style={[styles.detalleTexto, { color: colores.textoSecundario }]}>
+            {perfilActual.paraQue}
+          </Text>
+
+          <View style={styles.filaDato}>
+            <Text style={[styles.etiqueta, { color: colores.textoSecundario }]}>
+              Distribución
+            </Text>
+            <Text style={[styles.valor, { color: colores.primario }]}>
+              {perfilActual.distribucion}
+            </Text>
+          </View>
+          <View style={styles.filaDato}>
+            <Text style={[styles.etiqueta, { color: colores.textoSecundario }]}>
+              Formato
+            </Text>
+            <Text style={[styles.valor, { color: colores.primario }]}>
+              {perfilActual.formato}
+            </Text>
+          </View>
+        </View>
+
+        <CajaCodigo
+          codigo={`// eas.json -> "build"\n${perfilActual.configuracion}\n\n# Compilar en la nube de Expo con este perfil\n${perfilActual.comando}`}
+        />
+
+        <CajaCodigo
+          codigo={`# Flujo OPTIONAL completo con EAS
 npm install -g eas-cli
 eas login
 eas build:configure
 
-eas build --platform android --profile preview
-eas build --platform all --profile production
+eas build --platform android --profile production   # .aab
+eas submit --platform android --profile production  # Google Play
 
-eas submit --platform android --profile production
-eas submit --platform ios --profile production
-
+# Cambios solo de JavaScript/assets sin revisión de tienda (OTA)
 eas update --branch production --message "Corrección de apuntes"`}
         />
       </View>
