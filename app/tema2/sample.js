@@ -3,7 +3,8 @@
  *
  * Permite cambiar en caliente `flexDirection`, `justifyContent` y `alignItems`
  * y ver el resultado sobre tres cajas reales. También muestra el código
- * equivalente de `StyleSheet.create` para reforzar la traducción mental.
+ * equivalente de `StyleSheet.create`, la ausencia de herencia de estilos y una
+ * comparación interactiva entre StyleSheet y las clases de NativeWind.
  */
 
 import { useState } from 'react';
@@ -43,6 +44,50 @@ const OPCIONES_ALINEACION = [
   { valor: 'center', etiqueta: 'center' },
   { valor: 'flex-end', etiqueta: 'flex-end' },
 ];
+
+/**
+ * Código del mismo componente escrito con StyleSheet.create.
+ * Se muestra como primera opción de la tarjeta comparativa de NativeWind.
+ *
+ * @type {string}
+ */
+const CODIGO_TARJETA_STYLESHEET = `import { View, Text, StyleSheet } from 'react-native';
+
+export default function Fila() {
+  return (
+    <View style={styles.fila}>
+      <Text style={styles.titulo}>Hola</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fila: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 8 },
+  titulo: { fontSize: 18, fontWeight: 'bold', color: '#0f172a' },
+});`;
+
+/**
+ * El mismo componente escrito con NativeWind usando clases de Tailwind.
+ * NativeWind traduce cada className a estilos nativos en tiempo de compilación.
+ *
+ * @type {string}
+ */
+const CODIGO_TARJETA_NATIVEWIND = `import { View, Text } from 'react-native';
+
+// Se importa './global.css' una sola vez en app/_layout.js
+export default function Fila() {
+  return (
+    <View className="flex-row items-center p-4 gap-2">
+      <Text className="text-lg font-bold text-slate-900">Hola</Text>
+    </View>
+  );
+}
+
+// Instalación y configuración resumida:
+// npx expo install nativewind tailwindcss
+// tailwind.config.js -> presets: [require('nativewind/preset')], content: ['./app/**/*.{js,jsx}', './src/**/*.{js,jsx}']
+// global.css        -> @tailwind base; @tailwind components; @tailwind utilities;
+// metro.config.js   -> withNativeWind(config, { input: './global.css' })`;
 
 /**
  * Fila de "chips" presionables para elegir un valor de estilo Flexbox.
@@ -121,6 +166,10 @@ export default function Tema2Sample() {
   const [direccion, setDireccion] = useState('column');
   const [justificado, setJustificado] = useState('flex-start');
   const [alineacion, setAlineacion] = useState('stretch');
+
+  // Paso 2b: Indica si la tarjeta de NativeWind muestra el código con className
+  //           (true) o el equivalente con StyleSheet (false).
+  const [usarNativeWind, setUsarNativeWind] = useState(false);
 
   /**
    * Devuelve todos los controles a los valores por defecto de React Native.
@@ -269,6 +318,111 @@ export default function Tema2Sample() {
           directamente sobre cada {'<Text>'}.
         </Text>
       </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 4: NativeWind (Tailwind CSS para React Native)
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          4. NativeWind: Tailwind CSS en React Native
+        </Text>
+
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          NativeWind permite escribir clases de utilidad de Tailwind en el prop
+          className (flex-row, p-4, text-lg, font-bold...) en lugar de objetos
+          StyleSheet. Compara las dos formas de escribir el mismo componente:
+        </Text>
+
+        {/* Chips para alternar entre StyleSheet y NativeWind. */}
+        <View style={styles.selector}>
+          <Text
+            style={[styles.selectorEtiqueta, { color: colores.textoSecundario }]}
+          >
+            Elige el enfoque para ver su código
+          </Text>
+          <View style={styles.opcionesFila}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: !usarNativeWind }}
+              onPress={() => setUsarNativeWind(false)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: !usarNativeWind
+                    ? colores.primario
+                    : colores.superficie,
+                  borderColor: !usarNativeWind
+                    ? colores.primario
+                    : colores.borde,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipTexto,
+                  {
+                    color: !usarNativeWind
+                      ? '#ffffff'
+                      : colores.textoSecundario,
+                  },
+                ]}
+              >
+                StyleSheet (nativo)
+              </Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: usarNativeWind }}
+              onPress={() => setUsarNativeWind(true)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: usarNativeWind
+                    ? colores.primario
+                    : colores.superficie,
+                  borderColor: usarNativeWind ? colores.primario : colores.borde,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipTexto,
+                  {
+                    color: usarNativeWind
+                      ? '#ffffff'
+                      : colores.textoSecundario,
+                  },
+                ]}
+              >
+                NativeWind (className)
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Caja de código que cambia según el enfoque seleccionado. */}
+        <CajaCodigo
+          codigo={
+            usarNativeWind
+              ? CODIGO_TARJETA_NATIVEWIND
+              : CODIGO_TARJETA_STYLESHEET
+          }
+        />
+
+        <Text style={[styles.nota, { color: colores.textoSecundario }]}>
+          Para usar NativeWind hay que instalar las dependencias (npx expo
+          install nativewind tailwindcss), crear tailwind.config.js y global.css,
+          configurar metro.config.js con withNativeWind e importar global.css en
+          app/_layout.js. En este proyecto de apuntes mantenemos StyleSheet para
+          que veas la API nativa, pero puedes combinar className con style.
+        </Text>
+      </View>
     </PantallaEjemplo>
   );
 }
@@ -284,6 +438,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 10,
+  },
+  texto: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 12,
   },
   selector: {
     marginBottom: 12,
@@ -348,5 +507,6 @@ const styles = StyleSheet.create({
   nota: {
     fontSize: 13,
     lineHeight: 19,
+    marginTop: 10,
   },
 });

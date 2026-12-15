@@ -8,123 +8,131 @@ Para aprender todos los conceptos, usaremos como proyecto hilo conductor una **A
 
 ## 🏗️ Arquitectura de nuestro Proyecto Ejemplo
 
-A lo largo de estos apuntes construiremos una aplicación con navegación basada en archivos (**Expo Router**) con la siguiente estructura:
+A lo largo de estos apuntes construiremos una aplicación con navegación basada en archivos (**Expo Router**) y 10 temas (del 0 al 9). Cada tema tiene una pantalla de teoría y un laboratorio interactivo:
 
 * **`/` (`app/index.js`):** Pantalla de bienvenida e índice interactivo de temas.
-* **`/tema1` (`app/tema1/index.js`):** Explicación teórica del Tema 1 (Componentes Nativos).
-* **`/tema1/sample` (`app/tema1/sample.js`):** Pantalla interactiva ejecutando en vivo el código de ejemplo del Tema 1.
-* *(Y así sucesivamente con `/tema2`, `/tema2/sample`, etc.)*
+* **`/temaN` (`app/temaN/index.js`):** Explicación teórica del Tema N.
+* **`/temaN/sample` (`app/temaN/sample.js`):** Pantalla interactiva ejecutando en vivo el código de ejemplo del Tema N.
+* **`app/_layout.js`:** Stack de navegación y proveedores globales (`GestureHandlerRootView`, `QueryClientProvider`, `SafeAreaProvider` y `ProgresoProvider`).
+* **`src/data/temario.js`:** Fuente de la teoría de los 10 temas (`TEMARIO` y `obtenerTemaPorId`).
+* **`src/context/ProgresoContext.js`:** Progreso del curso y modo claro/oscuro persistidos con `AsyncStorage`.
+* **`src/components/`:** Componentes reutilizables (`PantallaEjemplo`, `TemaTeoriaLayout`, `CajaCodigo`, `BotonAccion`).
+
+| Tema | Ruta teoría | Laboratorio | Contenido principal |
+| :--- | :--- | :--- | :--- |
+| Tema 0 | `/tema0` | `/tema0/sample` | Crear el proyecto e instalar dependencias clave |
+| Tema 1 | `/tema1` | `/tema1/sample` | Componentes nativos (Web vs. Nativo) |
+| Tema 2 | `/tema2` | `/tema2/sample` | Estilos, Flexbox y NativeWind |
+| Tema 3 | `/tema3` | `/tema3/sample` | Navegación con Expo Router |
+| Tema 4 | `/tema4` | `/tema4/sample` | Persistencia local (`AsyncStorage` + `useContext`) |
+| Tema 5 | `/tema5` | `/tema5/sample` | TanStack Query (React Query) |
+| Tema 6 | `/tema6` | `/tema6/sample` | Área segura, teclado y ciclo de vida (`AppState`) |
+| Tema 7 | `/tema7` | `/tema7/sample` | Compilación y publicación con EAS Build |
+| Tema 8 | `/tema8` | `/tema8/sample` | Despliegue en GitHub Pages |
+| Tema 9 | `/tema9` | `/tema9/sample` | Componentes extra, Reanimated y Gesture Handler |
 
 ---
 
-## Fase 1: El entorno de trabajo (Expo)
+## Tema 0: Crear el Proyecto e Instalar Dependencias
 
-Olvídate de configurar Android Studio o Xcode desde cero al principio. El estándar oficial recomendado por el propio equipo de React es **Expo**.
+Antes de escribir componentes hay que montar el entorno. Con Node.js LTS instalamos la CLI de Expo mediante `npx`, creamos el proyecto con `create-expo-app`, añadimos las librerías clave con `npx expo install` (nunca `npm install` a ciegas) y lo abrimos en el móvil con Expo Go escaneando un código QR. No hace falta configurar Android Studio ni Xcode para empezar.
 
-### 1. Instalación y arranque
-1. Asegúrate de tener instalado **Node.js** (versión LTS).
-2. Descarga la app **Expo Go** en tu teléfono físico (desde App Store o Google Play).
-3. Crea el proyecto e instala las dependencias básicas de navegación y almacenamiento:
+### 1. Requisitos previos
+* **Node.js LTS:** incluye `npm` y `npx`. Comprueba con `node -v` y `npm -v`.
+* **Expo Go:** descárgala en tu teléfono desde App Store o Google Play.
+* **Editor:** VS Code (opcional pero recomendable).
+* **Emuladores:** solo si quieres probar sin teléfono físico.
+
+### 2. Crear el proyecto
+`npx` descarga y ejecuta la herramienta oficial sin instalarla globalmente:
 
 ```bash
 npx create-expo-app@latest TemarioReactNative
 cd TemarioReactNative
-npx expo install expo-router react-native-safe-area-context react-native-screens expo-linking expo-constants expo-status-bar @react-native-async-storage/async-storage
 ```
 
-4. Inicia el servidor de desarrollo:
+El proyecto creado incluye Expo SDK, React Native, Expo Router y la configuración lista para arrancar. El archivo `package.json` tiene `main: "expo-router/entry"`, que arranca Expo Router.
+
+### 3. Instalar librerías con `npx expo install`
+
+> **⚠️ Regla de oro al instalar paquetes:** En React Native usa siempre **`npx expo install <paquete>`** en lugar de `npm install <paquete>`. Expo consulta tu versión exacta de SDK y elige la versión compatible de la librería; con `npm install` podrías romper la compilación nativa. Puedes instalar varias a la vez separándolas por espacios.
+
+```bash
+# Navegación y sistema
+npx expo install expo-router react-native-safe-area-context react-native-screens \
+  expo-linking expo-constants expo-status-bar
+
+# Almacenamiento local
+npx expo install @react-native-async-storage/async-storage
+
+# Datos de API
+npx expo install @tanstack/react-query
+
+# Animaciones y gestos
+npx expo install react-native-reanimated react-native-worklets react-native-gesture-handler
+```
+
+### 4. Arrancar el servidor: `npx expo start` y Expo Go
+
 ```bash
 npx expo start
 ```
-5. Escanea el código QR que aparece en tu terminal con tu teléfono. Verás la app corriendo de forma nativa con *Fast Refresh* (cambias el código y se actualiza en tu móvil al instante).
+
+Aparece un código QR. En Android lo escaneas desde la app **Expo Go**; en iPhone, con la cámara del sistema. El móvil descarga el bundle por la red local y se activa *Fast Refresh*: cada cambio en el código se refleja al instante. Teclas de la terminal:
+
+* `a`: abrir en Android.
+* `i`: abrir en iOS (solo macOS).
+* `w`: abrir la versión web en el navegador.
+* `r`: recargar la app.
+
+### 5. Estructura de un proyecto Expo Router
+
+```text
+TemarioReactNative/
+├── app/                  # Rutas de Expo Router (cada archivo = una URL)
+│   ├── _layout.js        # Stack y proveedores globales
+│   └── index.js          # Ruta "/" (pantalla inicial)
+├── assets/               # Icono, splash e imágenes
+├── app.json              # Nombre, icono, orientación, web...
+├── package.json          # Scripts y dependencias
+└── node_modules/         # Librerías instaladas
+```
+
+La carpeta `app/` define las rutas: `app/_layout.js` configura el navegador Stack, `app/index.js` es la ruta `/` y cada archivo o subcarpeta es una pantalla nueva. Las carpetas `ios/` y `android/` no existen hasta que generas un build nativo (compilación continua); nunca se crean ni editan a mano.
+
+### 6. Dependencias clave del temario
+
+| Grupo | Paquetes | Se explica en |
+| :--- | :--- | :--- |
+| Navegación y área segura | `expo-router`, `react-native-screens`, `react-native-safe-area-context`, `expo-linking`, `expo-constants`, `expo-status-bar` | Temas 3 y 6 |
+| Almacenamiento local | `@react-native-async-storage/async-storage` | Tema 4 |
+| Datos de API | `@tanstack/react-query` | Tema 5 |
+| Animaciones y gestos | `react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler` | Tema 9 |
+| Estilos con Tailwind (opcional) | `nativewind`, `tailwindcss` | Tema 2 |
+| Web | `react-dom`, `react-native-web`, `@expo/metro-runtime` | Tema 8 |
+
+> **Laboratorio:** en `/tema0/sample` tienes un checklist interactivo con los 5 pasos iniciales, un explorador de dependencias y la estructura de carpetas del proyecto.
 
 ---
 
-## 🧰 Ecosistema y Bibliotecas Externas Esenciales
+## Tema 1: Componentes Nativos (Traducción mental Web vs. Nativo)
 
-> **⚠️ Regla de oro al instalar paquetes:** En React Native usa siempre **`npx expo install <paquete>`** en lugar de `npm install <paquete>`. Expo verifica tu versión exacta de React Native e instala automáticamente la versión compatible de la librería para evitar errores nativos de compilación.
-
-A continuación se detallan las bibliotecas estándar del ecosistema, indicando cuáles vienen incluidas por defecto y cómo instalar las que no:
-
-### 1. Navegación y Área Segura *(Incluidas por defecto)*
-Si creas tu proyecto con `npx create-expo-app@latest`, estas dos ya vienen instaladas y configuradas:
-* **`expo-router`:** Enrutamiento basado en archivos (estilo Next.js). Gestiona todas las rutas (`/`, `/tema1`, `/tema1/sample`).
-* **`react-native-safe-area-context`:** Indispensable para proteger la interfaz del *notch* de la cámara superior y la barra de gestos inferior.
-* **`@expo/vector-icons`:** También viene preinstalado e incluye miles de iconos listos para usar (Ionicons, MaterialIcons, FontAwesome, etc.).
-
-### 2. Estilos e Interfaz Visual (UI)
-* **NativeWind (Tailwind CSS para React Native):** Permite escribir clases de utilidad (`className="flex-1 bg-slate-900 p-4"`) en lugar de objetos `StyleSheet.create`.
-  ```bash
-  npx expo install nativewind tailwindcss
-  ```
-* **Lucide React Native (Iconos modernos):** Alternativa minimalista a `@expo/vector-icons` muy usada actualmente.
-  ```bash
-  npx expo install lucide-react-native react-native-svg
-  ```
-
-### 3. Almacenamiento Local y Estado Global
-* **Estado Global (`useContext`):** No necesitas librerías externas. El hook nativo `useContext` de React combinado con `useState` o `useReducer` es más que suficiente y didáctico para compartir el progreso del temario o el tema claro/oscuro entre todas las pantallas.
-* **AsyncStorage:** El equivalente a `localStorage` en la web. Sirve para guardar datos simples (temas completados, preferencias) de forma persistente en el teléfono.
-  ```bash
-  npx expo install @react-native-async-storage/async-storage
-  ```
-* **Expo Secure Store:** Para guardar datos sensibles (como *tokens* de sesión JWT o contraseñas) de forma encriptada en el llavero nativo del teléfono (Keychain en iOS / Keystore en Android).
-  ```bash
-  npx expo install expo-secure-store
-  ```
-
-### 4. Peticiones a APIs y Caché
-* **TanStack Query (React Query):** En móvil es vital porque los usuarios pierden cobertura constantemente. Gestiona automáticamente el estado de carga, reintentos, caché offline y actualización al volver a abrir la app.
-  ```bash
-  npx expo install @tanstack/react-query
-  ```
-
-### 5. Hardware y Multimedia (Paquetes oficiales de Expo)
-Cuando necesites acceder a las capacidades físicas del teléfono, instala los módulos oficiales según los vayas necesitando:
-* **`expo-image`:** Sustituto mejorado del `<Image>` básico; soporta caché automática en disco, transiciones suaves y formatos WebP/AVIF.
-  ```bash
-  npx expo install expo-image
-  ```
-* **`expo-image-picker`:** Para pedir permisos y abrir la cámara o la galería de fotos del usuario.
-  ```bash
-  npx expo install expo-image-picker
-  ```
-* **`expo-location`:** Para acceder al GPS y obtener coordenadas.
-  ```bash
-  npx expo install expo-location
-  ```
-* **`expo-haptics`:** Para emitir pequeñas vibraciones táctiles al pulsar botones importantes.
-  ```bash
-  npx expo install expo-haptics
-  ```
-
-### 6. Animaciones y Gestos Avanzados
-* **React Native Reanimated y Gesture Handler:** El estándar absoluto para animaciones fluidas a 60/120 FPS y gestos complejos (como deslizar una tarjeta para borrarla). *(Nota: suelen venir preinstalados en la plantilla por defecto de Expo, pero si necesitas instalarlos manualmente:)*
-  ```bash
-  npx expo install react-native-reanimated react-native-gesture-handler
-  ```
-
----
-
-## Fase 2: Traducción mental (Web vs. Nativo)
-
-En React Native **no existe HTML ni CSS**. Importas componentes de `'react-native'` que se compilan a vistas nativas (`UIView` en iOS y `android.view` en Android).
+En React Native **no existe HTML ni CSS**. Importas componentes de `'react-native'` que se compilan a vistas nativas reales (`UIView` en iOS y `android.view` en Android).
 
 | Concepto Web (React) | Equivalente React Native | Regla / Diferencia clave |
 | :--- | :--- | :--- |
-| `<div>`, `<section>` | `<View>` | Contenedor universal. Ya tiene `display: flex` por defecto. |
-| `<p>`, `<span>`, `<h1>` | `<Text>` | **Regla de oro:** Todo texto DEBE ir dentro de un `<Text>`. Si pones texto suelto en un `<View>`, la app crashea. |
+| `<div>`, `<section>` | `<View>` | Contenedor universal. Ya tiene `display: flex` por defecto, pero no hace scroll automático si el contenido se desborda. |
+| `<p>`, `<span>`, `<h1>` | `<Text>` | **Regla de oro:** Todo texto DEBE ir dentro de un `<Text>`. Si pones texto suelto en un `<View>`, la app lanza un error fatal. |
 | `<img src="..." />` | `<Image source={...} />` | Para imágenes externas es obligatorio definir `width` y `height`. |
 | `<input type="text" />` | `<TextInput>` | Usa `onChangeText` (entrega el string directo) en lugar de `onChange` (`e.target.value`). |
-| `<button>`, `onClick` | `<Pressable>` | Usa `onPress` en lugar de `onClick`. Permite personalizar efectos al tocar. |
-| `overflow: scroll` | `<ScrollView>` | Los `<View>` no hacen scroll automático si el contenido se desborda. |
-| `.map()` para listas | `<FlatList>` | Renderiza solo los elementos visibles en pantalla para no saturar la memoria RAM del móvil. |
-| Listas agrupadas por `<h2>` | `<SectionList>` | Un `FlatList` con cabeceras de sección: `sections={[{ title, data }]}` y `renderSectionHeader`. El antiguo `ListView` está obsoleto y ya no se usa. |
+| `<button>`, `onClick` | `<Pressable>` | Usa `onPress` en lugar de `onClick`. Permite estilos dinámicos con `({ pressed }) => ...` para dar feedback visual. |
+| `overflow: scroll` | `<ScrollView>` | Renderiza todos sus hijos a la vez; ideal para formularios o pantallas cortas. |
+| `.map()` para listas | `<FlatList>` | Virtualiza: solo crea los elementos visibles en pantalla para ahorrar memoria RAM. |
+| Listas agrupadas por `<h2>` | `<SectionList>` | Un `FlatList` con cabeceras de sección: `sections={[{ title, data }]}` y `renderSectionHeader`. El antiguo `ListView` está obsoleto. |
 
-> **Sección 5 del Tema 1 (listas):** `ScrollView` pinta todos los hijos de golpe (bien para formularios), `FlatList` virtualiza listas largas y `SectionList` añade cabeceras por categoría. Los tres se ven en vivo en `/tema1/sample`.
+> **Punto 5 del Tema 1 (listas):** `ScrollView` pinta todos los hijos de golpe, `FlatList` virtualiza listas largas y `SectionList` añade cabeceras por categoría (`[{ titulo, data: [...] }]`). Los tres se ven en vivo en `/tema1/sample`.
 
 ### Ejemplo Práctico: Pantalla `/tema1/sample` (`app/tema1/sample.js`)
-Aquí vemos cómo funciona la traducción mental en un componente interactivo donde el alumno puede probar inputs y botones nativos:
 
 ```jsx
 import { useState } from 'react';
@@ -138,10 +146,10 @@ export default function Tema1Sample() {
     <View style={styles.container}>
       {/* Todo texto va envuelto en <Text> */}
       <Text style={styles.titulo}>Laboratorio Tema 1</Text>
-      
+
       <Text style={styles.saludo}>
-        {asistenciaConfirmada 
-          ? `✅ ¡Bienvenido a clase, ${nombreAlumno || 'Estudiante'}!` 
+        {asistenciaConfirmada
+          ? `✅ ¡Bienvenido a clase, ${nombreAlumno || 'Estudiante'}!`
           : 'Escribe tu nombre para pasar lista:'}
       </Text>
 
@@ -157,11 +165,8 @@ export default function Tema1Sample() {
       />
 
       {/* Pressable con feedback visual al presionar */}
-      <Pressable 
-        style={({ pressed }) => [
-          styles.boton,
-          { opacity: pressed ? 0.7 : 1 }
-        ]}
+      <Pressable
+        style={({ pressed }) => [styles.boton, { opacity: pressed ? 0.7 : 1 }]}
         onPress={() => setAsistenciaConfirmada(true)}
       >
         <Text style={styles.textoBoton}>Confirmar Asistencia</Text>
@@ -176,202 +181,272 @@ const styles = StyleSheet.create({
   saludo: { fontSize: 16, marginBottom: 15, color: '#334155' },
   input: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 8, padding: 12, marginBottom: 15 },
   boton: { backgroundColor: '#2563eb', padding: 14, borderRadius: 8, alignItems: 'center' },
-  textoBoton: { color: '#ffffff', fontWeight: 'bold', fontSize: 16 }
+  textoBoton: { color: '#ffffff', fontWeight: 'bold', fontSize: 16 },
 });
 ```
 
----
-
-## Fase 3: Estilos y Flexbox en Móvil
-
-Los estilos se escriben en objetos de JavaScript usando `StyleSheet.create` (también puedes usar **NativeWind** si prefieres Tailwind CSS).
-
-### Las 3 reglas de oro del diseño en React Native:
-1. **Flexbox por defecto en columna:** Todos los `<View>` tienen `display: 'flex'`, pero su dirección por defecto es **`flexDirection: 'column'`** (vertical), al revés que en la web (`row`).
-2. **Sin unidades de medida:** No existen `'px'`, `'rem'` o `'em'`. Todo son números puros (`fontSize: 16`, `padding: 20`) que representan píxeles independientes de densidad.
-3. **Sin herencia de estilos en cascada:** Si pones `color: 'red'` en un `<View>`, el `<Text>` de su interior **no** será rojo. Los estilos de fuente y color deben aplicarse directamente al componente `<Text>`.
+También se muestra `<SectionList>` con secciones de teoría y prácticas, y `<Image>` con tamaños obligatorios.
 
 ---
 
-## Fase 4: Navegación con Expo Router
+## Tema 2: Estilos y Flexbox en Móvil (y NativeWind)
 
-En móvil, las pantallas se apilan una encima de otra (**Stack**) o se alternan mediante pestañas inferiores (**Tabs**). **Expo Router** funciona igual que Next.js: la estructura de carpetas dentro de `app/` define tus URLs.
+Los estilos se escriben como objetos de JavaScript mediante `StyleSheet.create()`. Aunque Flexbox funciona igual que en la web, hay tres diferencias fundamentales al diseñar pantallas móviles:
 
-### Estructura de carpetas para nuestra App de Temario:
+### Las 3 reglas de oro del diseño en React Native
+
+1. **Flexbox por defecto en columna:** Todos los `<View>` tienen `display: 'flex'`, pero su dirección inicial es **`flexDirection: 'column'`** (vertical), al revés que en la web (`row`).
+2. **Sin unidades de medida:** No existen `'px'`, `'rem'` o `'em'`. Todo son números puros (`fontSize: 16`, `padding: 20`) que representan píxeles independientes de densidad (dp/pt) para verse proporcionales en cualquier pantalla.
+3. **Sin herencia de estilos en cascada:** Si aplicas `color: 'red'` o `fontSize: 20` a un `<View>`, los `<Text>` de su interior **no** heredarán ese estilo. Cada `<Text>` debe definir sus propios estilos tipográficos.
+
+```jsx
+const styles = StyleSheet.create({
+  // Por defecto flexDirection es 'column'
+  fila: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16, // Sin 'px' ni 'rem'
+  },
+});
+```
+
+> **Laboratorio:** en `/tema2/sample` puedes cambiar en caliente `flexDirection`, `justifyContent` y `alignItems` sobre tres cajas reales, comprobar que los estilos no se heredan y comparar StyleSheet con NativeWind.
+
+### NativeWind: Tailwind CSS en React Native
+
+Si vienes de Tailwind CSS, **NativeWind** traduce las clases de utilidad al prop `className` también en móvil:
+
+```jsx
+// El mismo diseño con NativeWind (clases de Tailwind)
+<View className="flex-row justify-between items-center p-4">
+  <Text className="text-base font-bold text-slate-900">Hola</Text>
+</View>
+```
+
+**Instalación y configuración resumida:**
+
+```bash
+npx expo install nativewind tailwindcss
+```
+
+1. `tailwind.config.js` con `presets: [require('nativewind/preset')]` y `content` apuntando a `./app/**/*.{js,jsx}` y `./src/**/*.{js,jsx}`.
+2. `global.css` con las directivas `@tailwind base; @tailwind components; @tailwind utilities;`.
+3. `metro.config.js` con `withNativeWind(config, { input: './global.css' })`.
+4. `babel.config.js` con el preset `nativewind/babel`.
+5. `web.bundler: "metro"` en `app.json`.
+6. Importar `./global.css` una sola vez en `app/_layout.js`.
+
+NativeWind también requiere como peer dependencies `react-native-reanimated` y `react-native-safe-area-context`. Las clases se pueden combinar con el prop `style`, aunque conviene elegir un enfoque por componente. En este curso el proyecto usa `StyleSheet` para aprender la API nativa, pero NativeWind es muy útil si el equipo ya domina Tailwind.
+
+---
+
+## Tema 3: Navegación con Expo Router
+
+En móvil las pantallas se apilan una encima de otra (**Stack**) o se alternan con pestañas (**Tabs**). **Expo Router** funciona igual que Next.js: la estructura de archivos dentro de `app/` define automáticamente todas tus URLs.
+
+### 1. Enrutamiento basado en archivos (`app/`)
+
 ```text
 app/
  ├── _layout.js          <-- Configura el navegador Stack (cabeceras y botón "Atrás")
  ├── index.js            <-- Ruta: "/" (Bienvenida + Índice de temas)
  └── tema1/
       ├── index.js       <-- Ruta: "/tema1" (Teoría del Tema 1)
-      └── sample.js      <-- Ruta: "/tema1/sample" (Código práctico del Tema 1)
+      ├── sample.js      <-- Ruta: "/tema1/sample" (Laboratorio del Tema 1)
+      └── detalle.js     <-- Ruta: "/tema1/detalle" (Pantalla con parámetros)
 ```
 
-### 1. Configuración del Stack (`app/_layout.js`)
+El archivo `app/index.js` corresponde a `/`. Un archivo `app/tema1/index.js` responde a `/tema1` y `app/tema1/sample.js` a `/tema1/sample`.
+
+### 2. Configuración global en `_layout.js`
+
+El componente `<Stack>` en `app/_layout.js` define la barra superior común, colores de cabecera y el botón nativo de volver atrás. En nuestro proyecto también envuelve la app con los proveedores globales (ver Temas 5, 6 y 9):
+
 ```jsx
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ProgresoProvider, useProgreso } from '../src/context/ProgresoContext';
+
+const clienteConsultas = new QueryClient();
+
+function StackNavegacion() {
+  const { colores } = useProgreso();
+  return (
+    <>
+      <StatusBar style="light" backgroundColor={colores.headerFondo} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colores.headerFondo },
+          headerTintColor: colores.headerTexto,
+          headerTitleStyle: { fontWeight: 'bold' },
+          contentStyle: { backgroundColor: colores.fondo },
+        }}
+      >
+        <Stack.Screen name="index" options={{ title: 'Asignatura React Native' }} />
+        <Stack.Screen name="tema1/index" options={{ title: 'Tema 1: Componentes Nativos' }} />
+        <Stack.Screen name="tema1/sample" options={{ title: 'Ejemplo Práctico T1' }} />
+        {/* ...tema0 a tema9... */}
+      </Stack>
+    </>
+  );
+}
 
 export default function RootLayout() {
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: '#1e293b' },
-        headerTintColor: '#fff',
-        headerTitleStyle: { fontWeight: 'bold' },
-      }}
-    >
-      <Stack.Screen name="index" options={{ title: 'Asignatura React Native' }} />
-      <Stack.Screen name="tema1/index" options={{ title: 'Tema 1: Fundamentos' }} />
-      <Stack.Screen name="tema1/sample" options={{ title: 'Ejemplo Práctico T1' }} />
-    </Stack>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={clienteConsultas}>
+        <SafeAreaProvider>
+          <ProgresoProvider>
+            <StackNavegacion />
+          </ProgresoProvider>
+        </SafeAreaProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 ```
 
-### 2. Ruta Principal `/` con Índice de Temas (`app/index.js`)
-Aquí usamos `<FlatList>` para renderizar el índice y `router.push()` para navegar dinámicamente a `/tema1`, `/tema2`, etc.
+### 3. Navegación imperativa y declarativa
+
+Puedes navegar con `router.push('/ruta')` desde cualquier evento `onPress`, volver con `router.back()`, o usar el componente `<Link href="/ruta">`:
 
 ```jsx
-import { View, Text, FlatList, Pressable, StyleSheet } from 'react-native';
-import { router } from 'expo-router';
+import { router, Link } from 'expo-router';
 
-const TEMARIO = [
-  { id: '1', ruta: '/tema1', titulo: 'Tema 1: Componentes Nativos', desc: 'View, Text, TextInput y Pressable' },
-  { id: '2', ruta: '/tema2', titulo: 'Tema 2: Estilos y Flexbox', desc: 'StyleSheet y diseño adaptable' },
-  { id: '3', ruta: '/tema3', titulo: 'Tema 3: Navegación', desc: 'Rutas con Expo Router' },
-];
+// Navegación programática
+router.push('/tema1/sample');
+router.back();
 
-export default function HomeScreen() {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.bienvenida}>👋 ¡Bienvenido al curso!</Text>
-      <Text style={styles.subtitulo}>Selecciona un tema para estudiar y probar su código:</Text>
-
-      <FlatList
-        data={TEMARIO}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <Pressable 
-            style={styles.card} 
-            onPress={() => router.push(item.ruta)}
-          >
-            <Text style={styles.cardTitulo}>{item.titulo}</Text>
-            <Text style={styles.cardDesc}>{item.desc}</Text>
-          </Pressable>
-        )}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: '#f8fafc' },
-  bienvenida: { fontSize: 26, fontWeight: 'bold', color: '#0f172a', marginBottom: 6 },
-  subtitulo: { fontSize: 15, color: '#64748b', marginBottom: 20 },
-  card: {
-    backgroundColor: '#ffffff',
-    padding: 18,
-    borderRadius: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  cardTitulo: { fontSize: 18, fontWeight: 'bold', color: '#2563eb', marginBottom: 4 },
-  cardDesc: { fontSize: 14, color: '#475569' },
-});
+// Navegación declarativa
+<Link href="/tema1" asChild>
+  <Pressable><Text>Ir al Tema 1</Text></Pressable>
+</Link>
 ```
 
-### 3. Ruta del Tema `/tema1` (`app/tema1/index.js`)
-Muestra la teoría y un botón que lleva directamente a `/tema1/sample`:
+Para leer los parámetros enviados a otra pantalla se usa `useLocalSearchParams()` (se demuestra en `/tema3/detalle`):
 
 ```jsx
-import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
-import { router } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function Tema1Teoria() {
-  return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.heading}>1. Introducción a las Vistas Nativas</Text>
-      <Text style={styles.parrafo}>
-        En React Native sustituimos las etiquetas HTML por componentes nativos. 
-        Recuerda que todo texto debe ir dentro de una etiqueta Text y que los 
-        contenedores principales son View.
-      </Text>
-
-      {/* Botón hacia la subruta /tema1/sample */}
-      <Pressable 
-        style={styles.botonSample} 
-        onPress={() => router.push('/tema1/sample')}
-      >
-        <Text style={styles.textoBoton}>🚀 Ver ejemplo en vivo (/tema1/sample)</Text>
-      </Pressable>
-    </ScrollView>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 20, backgroundColor: '#fff' },
-  heading: { fontSize: 22, fontWeight: 'bold', marginBottom: 12, color: '#0f172a' },
-  parrafo: { fontSize: 16, lineHeight: 24, color: '#334155', marginBottom: 24 },
-  botonSample: { backgroundColor: '#10b981', padding: 16, borderRadius: 10, alignItems: 'center' },
-  textoBoton: { color: '#fff', fontWeight: 'bold', fontSize: 16 },
-});
+const { nombre, origen } = useLocalSearchParams();
 ```
+
+> **Laboratorio:** en `/tema3/sample` se prueban las tres formas de navegar (`router.push` con parámetros, `<Link>` y `router.back()`) y el botón lleva a `/tema3/detalle`, que muestra los parámetros recibidos.
 
 ---
 
-## Fase 5: APIs Nativas, Persistencia y Área Segura
+## Tema 4: Persistencia Local (`AsyncStorage` y `useContext`)
 
-En React Native no existe `localStorage` ni el navegador gestiona los bordes de la pantalla.
+En móvil no existe `window.localStorage`. Para guardar datos simples que sobrevivan al cierre de la app usamos **AsyncStorage**, un almacén clave-valor asíncrono del dispositivo. Lo combinamos con `useContext` y `useState` para compartir el progreso del curso y la preferencia de tema claro/oscuro entre todas las pantallas y persistir cada cambio.
 
-* **Almacenamiento local (`AsyncStorage`):** Funciona de forma asíncrona (con `async/await`) y guarda pares clave-valor en la memoria del dispositivo. Ideal para guardar qué temas ya ha completado el alumno.
-* **Área Segura (`SafeAreaView`):** Evita que el contenido quede oculto detrás del *notch* (muesca de cámara superior) o la barra de gestos inferior de iOS/Android.
+### 1. AsyncStorage (el equivalente a `localStorage`)
 
-```jsx
-import { useState, useEffect } from 'react';
-import { Text, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+* Funciona de forma asíncrona: `getItem`, `setItem` y `removeItem` devuelven Promesas (usa `async/await` o `.then()`).
+* **Solo guarda strings:** para objetos o listas hay que convertir con `JSON.stringify` al guardar y `JSON.parse` al leer.
+* Usa claves con prefijo propio (por ejemplo `@tema4_apunte_demo`) para no chocar con otras partes de la app.
+* Envuelve las llamadas en `try/catch`.
+* **No es cifrado:** para tokens o contraseñas se usa `expo-secure-store`.
+
+```js
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export default function ProgresoTema() {
-  const [completado, setCompletado] = useState(false);
+// Leer (devuelve Promise<string | null>)
+const valor = await AsyncStorage.getItem('@tema4_apunte_demo');
 
-  // Leer estado guardado al montar el componente
+// Guardar (siempre strings)
+await AsyncStorage.setItem('@tema4_apunte_demo', 'Mi apunte');
+await AsyncStorage.setItem('@progreso', JSON.stringify({ tema1: true }));
+
+// Borrar
+await AsyncStorage.removeItem('@tema4_apunte_demo');
+```
+
+### 2. Estado global con `useContext`
+
+No necesitas librerías complejas: `createContext` + un Provider en la raíz + un hook personalizado (`useProgreso`) permiten compartir el progreso de temas y el modo claro/oscuro con cualquier pantalla sin pasar props entre navegadores. El estado en memoria es inmediato y la persistencia se hace en paralelo al modificarlo.
+
+### 3. Patrón: leer al montar y guardar al cambiar
+
+Al montar el Provider, un `useEffect` lee las claves con `AsyncStorage.getItem` (a menudo con `Promise.all` para leer varias en paralelo) y una bandera `cargando` evita parpadeos. Cuando el usuario marca un tema o cambia el modo oscuro, primero se actualiza el estado de React y después se escribe en AsyncStorage con `setItem`. Reiniciar el progreso equivale a `removeItem`.
+
+```jsx
+const ProgresoContext = createContext(null);
+
+export function ProgresoProvider({ children }) {
+  const [modoOscuro, setModoOscuro] = useState(false);
+
   useEffect(() => {
-    AsyncStorage.getItem('tema1_completado').then((valor) => {
-      if (valor === 'true') setCompletado(true);
+    AsyncStorage.getItem('@modo_oscuro').then((valor) => {
+      if (valor !== null) setModoOscuro(valor === 'true');
     });
   }, []);
 
-  // Guardar estado en la memoria del teléfono
-  const marcarCompletado = async () => {
-    setCompletado(true);
-    await AsyncStorage.setItem('tema1_completado', 'true');
-  };
+  async function alternarModoOscuro() {
+    const nuevoValor = !modoOscuro;
+    setModoOscuro(nuevoValor); // 1) UI inmediata
+    await AsyncStorage.setItem('@modo_oscuro', String(nuevoValor)); // 2) disco
+  }
 
   return (
-    <SafeAreaView style={{ flex: 1, padding: 20 }}>
-      <Text>Estado del Tema 1: {completado ? 'Completado ✅' : 'Pendiente ⏳'}</Text>
-      <Pressable onPress={marcarCompletado}>
-        <Text style={{ color: 'blue', marginTop: 10 }}>Marcar como estudiado</Text>
-      </Pressable>
-    </SafeAreaView>
+    <ProgresoContext.Provider value={{ modoOscuro, alternarModoOscuro }}>
+      {children}
+    </ProgresoContext.Provider>
   );
 }
 ```
 
-### TanStack Query (React Query) para datos de API
+En el proyecto real este patrón está en `src/context/ProgresoContext.js`, que usa las claves `@temario_rn_progreso` y `@temario_rn_modo_oscuro`.
 
-Pedir datos "a mano" con `useEffect` + `useState` obliga a gestionar tú mismo la carga, los errores, los reintentos y la caché. En móvil esto importa el doble porque los usuarios pierden cobertura constantemente. **TanStack Query** lo resuelve con un hook:
+> **Laboratorio:** en `/tema4/sample` se guarda, lee y borra un apunte con AsyncStorage y se modifica el progreso global mediante `useProgreso()` (`useContext`).
 
-1. Instálalo con `npx expo install @tanstack/react-query`.
-2. Envuelve la app una sola vez en `app/_layout.js` con `<QueryClientProvider client={clienteConsultas}>`.
-3. Usa `useQuery` para leer datos y `useMutation` (+ `invalidateQueries`) para crearlos o modificarlos.
+---
+
+## Tema 5: TanStack Query (React Query)
+
+Pedir datos a una API con `useEffect` y `useState` obliga a gestionar a mano la carga, los errores, los reintentos, la caché y las peticiones duplicadas. En móvil la cobertura fluctúa, así que **TanStack Query (React Query)** centraliza ese trabajo en dos hooks: `useQuery` para leer datos y `useMutation` para crearlos, modificarlos o borrarlos. Lo que se guarda en la caché es **estado de servidor**, distinto del estado local que vive en AsyncStorage.
+
+### 1. El problema de pedir datos a mano
+
+Con `useEffect` + `useState` hay que crear tres estados (datos, cargando, error), controlar condiciones de carrera si se lanzan dos peticiones, decidir cuándo reintentar y acordarse de refrescar al volver a la pantalla. TanStack Query resuelve todo eso con una caché compartida por `queryKey`, reintentos automáticos y estados listos para la interfaz.
+
+### 2. Instalación y `QueryClientProvider`
+
+```bash
+npx expo install @tanstack/react-query
+```
+
+El `QueryClient` se crea **una sola vez, fuera del componente** (si se creara dentro, la caché se reiniciaría en cada render) y se envuelve toda la navegación con `<QueryClientProvider>` en `app/_layout.js`:
+
+```jsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const clienteConsultas = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,                    // reintenta 1 vez si falla la red
+      staleTime: 60 * 1000,        // 1 minuto con datos "frescos"
+      refetchOnWindowFocus: false, // no recarga al cambiar de pestaña (web)
+    },
+  },
+});
+
+<QueryClientProvider client={clienteConsultas}>
+  <Stack>...</Stack>
+</QueryClientProvider>
+```
+
+### 3. `useQuery`: leer datos de una API
+
+`useQuery` recibe un objeto con `queryKey` (array que identifica la entrada en caché, por ejemplo `['temario']`) y `queryFn` (función que devuelve una Promesa, normalmente `fetch`). Devuelve `data`, `isPending` (primera carga sin datos), `isFetching` (descargando aunque ya haya caché), `isError`, `error`, `refetch` (forzar recarga) y `dataUpdatedAt`. `staleTime` indica cuánto tiempo los datos se consideran frescos antes de volver a pedirlos; `retry` controla los reintentos automáticos.
 
 ```jsx
 import { useQuery } from '@tanstack/react-query';
 
-const { data, isPending, isError, refetch } = useQuery({
+const { data, isPending, isError, isFetching, refetch } = useQuery({
   queryKey: ['temario'],                 // nombre de la entrada en caché
   queryFn: () => fetch('/api/temario').then((r) => r.json()), // descarga
   staleTime: 60 * 1000,                  // 1 minuto sin volver a pedir
@@ -382,40 +457,95 @@ if (isError) return <Button title="Reintentar" onPress={refetch} />;
 return <FlatList data={data} renderItem={({ item }) => <Text>{item.titulo}</Text>} />;
 ```
 
-* `queryKey` identifica la consulta en la caché: dos pantallas con la misma clave comparten datos sin volver a descargarlos.
-* `staleTime` indica cuánto tiempo los datos se consideran "frescos".
-* `isPending` (primera carga), `isFetching` (recargando en segundo plano), `isError` y `refetch()` cubren todos los estados de la interfaz.
-* En el laboratorio del Tema 4 (`/tema4/sample`) tienes una demostración en vivo de `useQuery` con una API simulada.
+### 4. `useMutation`: crear, modificar o borrar datos
+
+Para operaciones `POST`, `PUT`, `PATCH` o `DELETE` se usa `useMutation({ mutationFn })`. Devuelve `mutate` (o `mutateAsync`), `isPending`, `isError` e `isSuccess`. Lo habitual es que al terminar con éxito se llame a `queryClient.invalidateQueries({ queryKey: ['temario'] })` para marcar la caché como obsoleta y que los `useQuery` activos se refresquen solos. La opción optimista (`onMutate`) permite actualizar la UI antes de que responda el servidor.
+
+```jsx
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+const queryClient = useQueryClient();
+
+const crearTema = useMutation({
+  mutationFn: (nuevoTema) =>
+    fetch('/api/temario', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nuevoTema),
+    }),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['temario'] }),
+});
+
+// En un botón: crearTema.mutate({ titulo: 'Nuevo tema' })
+```
+
+### 5. Cuándo usar cada herramienta
+
+* **AsyncStorage (Tema 4):** datos locales que deben sobrevivir al cierre (progreso, preferencias, borradores).
+* **`useContext`:** estado de interfaz compartido en toda la app (modo claro/oscuro, tema actual).
+* **TanStack Query:** datos que viven en un servidor (listas, detalle, perfil, resultados de búsqueda).
+
+Si dos pantallas usan la misma `queryKey` comparten la misma caché al instante, y al recuperar conexión o volver a la app se pueden refrescar automáticamente.
+
+> **Laboratorio:** en `/tema5/sample` hay una demostración real de `useQuery` con una API simulada (`isPending`, `isFetching`, `refetch()`, `dataUpdatedAt`), además de la explicación con código de `useMutation` e `invalidateQueries`.
 
 ---
 
-## Fase 6: Los 4 detalles clave para apps reales (Producción)
+## Tema 6: Área Segura, Teclado y Ciclo de Vida
 
-Con las 5 fases anteriores puedes construir el 80% de cualquier app. Sin embargo, al pasar a producción te encontrarás con estas 4 situaciones propias de dispositivos móviles:
+El hardware del móvil impone tres condiciones que no existen en el navegador: la pantalla tiene muescas y barra de gestos (**área segura**), el teclado virtual tapa la mitad inferior al escribir y la app se congela en segundo plano cuando el usuario cambia de aplicación. `SafeAreaView`, `KeyboardAvoidingView` y `AppState` resuelven cada una de ellas.
 
-### 1. Evitar que el teclado tape los inputs (`KeyboardAvoidingView`)
-Cuando el usuario toca un `<TextInput>`, el teclado sube y tapa la mitad inferior de la pantalla. Se soluciona envolviendo el formulario en `KeyboardAvoidingView`:
+### 1. `SafeAreaView` (área segura)
+
+Evita que el contenido quede detrás del notch, la Dynamic Island o la barra de gestos inferior. Se importa de `react-native-safe-area-context` (no del módulo `react-native`, cuya versión está obsoleta), se envuelve la pantalla y se elige qué bordes proteger con `edges={['top', 'bottom']}`. En `app/_layout.js` se coloca una sola vez `<SafeAreaProvider>` para que todos los componentes y hooks tengan los datos del dispositivo.
 
 ```jsx
-import { KeyboardAvoidingView, Platform, TextInput, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-export default function FormularioSeguro() {
-  return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <TextInput placeholder="Escribe tus apuntes aquí..." style={styles.input} />
-    </KeyboardAvoidingView>
-  );
+// app/_layout.js
+<SafeAreaProvider><App /></SafeAreaProvider>
+
+// Pantalla
+<SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+  <Text>Contenido seguro</Text>
+</SafeAreaView>
+```
+
+### 2. `useSafeAreaInsets`: los márgenes en números
+
+El hook `useSafeAreaInsets()` devuelve `{ top, bottom, left, right }` en píxeles independientes de densidad. Úsalo cuando necesites los valores numéricos para ajustar un diseño propio (una cabecera personalizada, un botón flotante, un modal) en lugar de aplicar relleno automático:
+
+```jsx
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+function Pantalla() {
+  const insets = useSafeAreaInsets(); // { top, right, bottom, left }
+  return <View style={{ paddingTop: insets.top }}>...</View>;
 }
 ```
 
-### 2. Gestos táctiles y animaciones a 60/120 FPS
-No uses `useState` para animar elementos (bloquearía el hilo de JavaScript). Para deslizar tarjetas (*swipe*) o transiciones complejas, utiliza **React Native Reanimated** y **React Native Gesture Handler**, que ejecutan las animaciones directamente en el hilo nativo del teléfono.
+### 3. `KeyboardAvoidingView` y `Platform`
 
-### 3. Ciclo de vida en segundo plano (`AppState`)
-Las apps móviles no se cierran al cambiar de aplicación; quedan congeladas en segundo plano. Usa `AppState` para detectar si el usuario salió de tu app o regresó:
+Cuando el usuario toca un `TextInput`, el teclado virtual sube y tapa los campos inferiores. `KeyboardAvoidingView` reduce o desplaza el contenido mientras el teclado está visible. En Expo las apps Android son *edge-to-edge*, así que lo recomendado es `behavior="padding"` en ambas plataformas y pasar como `keyboardVerticalOffset` la altura de la cabecera (`useHeaderHeight()` de `expo-router/react-navigation` o `HeaderHeightContext`). `Platform.OS` (`'ios'`, `'android'`, `'web'`) y `Platform.select` permiten adaptar comportamientos concretos; `Keyboard.dismiss()` cierra el teclado y `keyboardShouldPersistTaps="handled"` permite pulsar botones sin cerrarlo antes.
+
+```jsx
+import { KeyboardAvoidingView, TextInput } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+
+const alturaCabecera = useHeaderHeight();
+
+<KeyboardAvoidingView
+  style={{ flex: 1 }}
+  behavior="padding"
+  keyboardVerticalOffset={alturaCabecera}
+>
+  <TextInput placeholder="Escribe tus apuntes..." />
+</KeyboardAvoidingView>
+```
+
+### 4. Ciclo de vida con `AppState`
+
+Las apps móviles no se cierran al cambiar de aplicación: quedan congeladas en segundo plano. `AppState.currentState` devuelve el estado actual (`'active'`, `'background'` o `'inactive'`) y `AppState.addEventListener('change', callback)` avisa de cada transición. Sirve para guardar borradores, pausar audio o refrescar datos al volver (por ejemplo con `refetch` o `invalidateQueries`). El listener devuelve una suscripción y hay que limpiarla con `suscripcion.remove()` en el `return` del `useEffect` para evitar fugas de memoria:
 
 ```jsx
 import { useEffect } from 'react';
@@ -423,62 +553,122 @@ import { AppState } from 'react-native';
 
 useEffect(() => {
   const suscripcion = AppState.addEventListener('change', (estado) => {
-    if (estado === 'active') {
-      console.log('El alumno volvió a la app del temario');
-    }
+    if (estado === 'background') guardarBorrador();
+    if (estado === 'active') refrescarDatos();
   });
+
+  // Limpieza obligatoria al desmontar
   return () => suscripcion.remove();
 }, []);
 ```
 
-### 4. Compilar y subir a tiendas (`EAS Build`)
-`Expo Go` sirve para desarrollar, pero no permite incluir código nativo personalizado (pagos reales, Bluetooth, etc.) ni generar los instaladores finales. Cuando tu app esté lista:
-1. Instala la CLI de EAS: `npm install -g eas-cli`
-2. Genera tu binario `.aab` (Android) o `.ipa` (iOS) en los servidores en la nube de Expo (sin necesidad de tener una Mac para compilar para iPhone):
+> **Laboratorio:** en `/tema6/sample` se muestran los cuatro márgenes seguros reales del dispositivo, se prueba `KeyboardAvoidingView` con un input (la prop `evitarTeclado` de `PantallaEjemplo`) y se registra un historial de cambios de `AppState` con su hora.
+
+---
+
+## Tema 7: Compilación y Publicación (EAS Build)
+
+Expo Go sirve para desarrollar, pero **no es tu app final**: no puede empaquetar módulos nativos propios ni generar los instaladores que piden App Store y Google Play. **EAS Build** compila el binario en la nube de Expo (sin necesitar un Mac), usando perfiles de `eas.json`; después **EAS Submit** lo envía a las tiendas y **EAS Update** permite publicar cambios de JavaScript sin pasar por revisión.
+
+### 1. Expo Go no es una app publicable
+
+Expo Go es un contenedor de desarrollo que ya trae un conjunto fijo de módulos nativos. Para publicar necesitas un binario propio con tu icono, nombre, identificador único y versión, y con cualquier librería nativa que añadas. Si usas módulos nativos personalizados, primero pasa a un **Development Build** (una versión de desarrollo de tu propia app) en lugar de Expo Go. Las carpetas `ios/` y `android/` no se editan a mano: se generan en la nube o con `prebuild`.
+
+| Entorno | Contenedor | Módulos nativos | Cómo se usa |
+| :--- | :--- | :--- | :--- |
+| **Expo Go** | App genérica de Expo (módulos fijos) | Solo los incluidos en Expo Go | Se descarga de la tienda y se escanea un QR |
+| **Development Build** | Tu propia app en modo desarrollo | Todos los que añadas con `npx expo install` | `eas build --profile development` |
+| **Preview** | Instalador interno de tu app | Todos, ya compilados en release | `eas build --profile preview` (APK/QR) |
+| **Production** | Paquete firmado para tiendas | Todos, con firma de distribución | `eas build --profile production` + `eas submit` |
+
+### 2. Instalar EAS CLI e iniciar sesión
+
 ```bash
-eas build --platform all
+npm install -g eas-cli   # o usar npx eas-cli
+eas login
+eas whoami
 ```
+
+En la primera compilación, EAS vincula el proyecto creando un `projectId` en `app.json` y genera `eas.json` con `eas build:configure` si no existe. El plan gratuito incluye builds en cola en los servidores de Expo.
+
+### 3. Perfiles de compilación en `eas.json`
+
+`eas.json` define perfiles para cada necesidad. Se elige con `--profile` al compilar:
+
+* **`development`:** genera un Development Client con `developmentClient: true` y `distribution: 'internal'` para probar módulos nativos.
+* **`preview`:** genera un instalador interno (APK en Android, `buildType: 'apk'`) para testers o QA.
+* **`production`:** genera el paquete de tiendas: Android en formato `.aab` (`buildType: 'app-bundle'`) y iOS `.ipa`, con `autoIncrement` para subir el número de build automáticamente.
+
+```json
+{
+  "cli": { "version": ">= 16.0.0" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
+```
+
+### 4. Identificadores y versionado en `app.json`
+
+Antes de compilar revisa `app.json`: `name` y `slug`, `version` (`1.0.0`), `orientation`, `icon`, splash/`adaptiveIcon` de Android y `userInterfaceStyle`. Para publicar cada plataforma debe tener un identificador único: `ios.bundleIdentifier` (por ejemplo `com.tuempresa.temariorn`) y `android.package`. Si usas librerías nativas con permisos (cámara, ubicación), añade sus plugins y permisos. Cada nueva subida a las tiendas requiere subir `version` o `buildNumber`.
+
+```json
+{
+  "expo": {
+    "name": "Temario React Native",
+    "slug": "MiApp",
+    "version": "1.0.0",
+    "ios": { "bundleIdentifier": "com.tuempresa.temariorn" },
+    "android": { "package": "com.tuempresa.temariorn" }
+  }
+}
+```
+
+### 5. Compilar en la nube con `eas build`
+
+```bash
+eas build --platform android --profile preview
+eas build --platform ios --profile production
+eas build --platform all --profile production
+eas build:list
+```
+
+El comando sube el código y compila en los servidores de Expo. La primera vez EAS crea y guarda las credenciales de firma (keystore de Android, certificados y provisioning profile de iOS) para que no tengas que gestionarlas a mano. Al terminar ofrece un enlace y un QR para descargar e instalar el archivo; `eas build:list` consulta el historial.
+
+### 6. Publicar en tiendas y actualizaciones OTA
+
+```bash
+eas submit --platform android --profile production
+eas submit --platform ios --profile production
+```
+
+Con `eas submit` se sube el `.aab` a Google Play Console; en iOS se envía a App Store Connect (requiere cuenta de Apple Developer y revisión). **EAS Update** (`eas update --branch production --message "Corrección de apuntes"`) publica cambios de JavaScript y assets por OTA: los usuarios reciben la actualización sin reinstalar, siempre que no cambies código nativo. Para cambios nativos o de versión hay que compilar y volver a enviar a las tiendas.
+
+> **Laboratorio:** en `/tema7/sample` puedes explorar los tres perfiles de `eas.json`, comparar Expo Go / Development Build / Preview / Production y recorrer un checklist interactivo de publicación.
 
 ---
 
-## Componentes extra (Tema 6)
+## Tema 8: Despliegue en GitHub Pages
 
-Estos siete componentes cierran los huecos que quedaban frente a la web y todos tienen demostración en vivo en `/tema6/sample`.
-
-| Componente | Para qué sirve | Detalle clave |
-| :--- | :--- | :--- |
-| `<Button>` | Botón nativo prefabricado | Solo `title`, `onPress`, `color` y `disabled`: no admite estilos propios. Para diseño personalizado se usa `<Pressable>`. |
-| `<Switch>` | Interruptor booleano (checkbox) | `value` + `onValueChange`, más `trackColor` y `thumbColor`. Se ve como el interruptor de los ajustes del sistema. |
-| `<ImageBackground>` | Imagen de fondo (`background-image`) | La imagen envuelve a sus hijos; necesita `width`/`height` (o `flex: 1`) en `style`, e `imageStyle` para sus bordes. |
-| `<ActivityIndicator>` | Rueda de carga (spinner) | Se pinta de forma condicional: `{cargando && <ActivityIndicator size="large" />}`. |
-| `<StatusBar>` | Barra del sistema (hora, batería, cobertura) | `barStyle="light-content"` pone los iconos en blanco; `backgroundColor` solo funciona en Android. Se declara una vez en `app/_layout.js`. |
-| `<Modal>` | Ventana superpuesta (diálogo) | `visible` + `onRequestClose`; no se cierra solo, necesita un botón propio que ponga `visible` en `false`. |
-| `<RefreshControl>` | Gesto de deslizar para actualizar | Se pasa en la prop `refreshControl` de `ScrollView`/`FlatList`. Es exclusivo de móvil: `react-native-web` no lo implementa. |
-
-```jsx
-<Switch value={activado} onValueChange={setActivado} trackColor={{ false: '#cbd5e1', true: '#2563eb' }} />
-
-{cargando && <ActivityIndicator size="small" color="#2563eb" />}
-
-<Modal visible={abierto} transparent onRequestClose={cerrar}>
-  <Button title="Cerrar" onPress={cerrar} />
-</Modal>
-
-<FlatList
-  data={noticias}
-  refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} />}
-/>
-```
-
----
-
-## Fase 7: Publicar la versión web en GitHub Pages
-
-Desplegar en GitHub Pages no requiere tiendas ni servidores: Expo exporta la app a HTML estático y Pages lo sirve gratis en `https://usuario.github.io/<repo>/`. Todo el proceso está también explicado dentro de la app (Tema 7: `/tema7` y `/tema7/sample`).
+Publicar la app en internet no obliga a pasar por las tiendas: Expo exporta la versión web a HTML estático y GitHub Pages la sirve gratis en `https://usuario.github.io/<repo>/`. Todo el proceso está explicado también dentro de la app (Tema 8: `/tema8` y `/tema8/sample`).
 
 * **URL del sitio de este proyecto:** https://jborregovedruna.github.io/react-native/
 
-### 1. Elegir el tipo de export web
+### 1. Exportar la versión web con Expo
 
 En `app.json`:
 
@@ -495,11 +685,11 @@ En `app.json`:
 
 * `single`: un único `index.html` (SPA). Los enlaces directos a `/tema1` no existen como archivo.
 * `server`: HTML renderizado en cada petición. Necesita un servidor con Node; Pages no puede.
-* `static`: **el que usamos**. Genera un HTML por ruta, así funcionan los enlaces directos y el SEO.
+* `static`: **el que usamos**. `npx expo export --platform web` genera un HTML por cada ruta del proyecto dentro de `dist/` (`index.html`, `tema1/index.html`...), así funcionan los enlaces directos y el SEO.
 
-### 2. Declarar la ruta base
+### 2. La ruta base (`baseUrl`) apunta a la subcarpeta del repositorio
 
-GitHub Pages publica los repositorios de proyecto en una subcarpeta (`/react-native/`), no en la raíz. `baseUrl` hace que Expo prefije con ella los assets y las rutas:
+GitHub Pages publica los repositorios de proyecto en `https://usuario.github.io/<repo>/`, no en la raíz. Con `experiments.baseUrl: "/react-native"` Expo prefija todas las URLs de assets y rutas con esa subcarpeta:
 
 ```json
 {
@@ -511,15 +701,15 @@ GitHub Pages publica los repositorios de proyecto en una subcarpeta (`/react-nat
 }
 ```
 
-**Si renombras el repositorio, actualiza este valor** (o la web saldrá en blanco). Si el repositorio fuese `usuario.github.io` o usases un dominio propio, se dejaría vacío.
+**Si renombras el repositorio, actualiza este valor** (o la web saldrá en blanco). Si el repositorio fuese `usuario.github.io` o usases un dominio propio, este valor debe quedar vacío.
 
-### 3. Adaptar `dist/` a lo que GitHub Pages entiende
+### 3. Adaptar `dist/` a lo que GitHub Pages espera
 
-`npx expo export --platform web` genera rutas planas (`tema1/sample.html`), pero Pages solo responde en `/tema1/sample` si existe la carpeta `tema1/sample/index.html`. El script `scripts/preparar-github-pages.mjs` hace tres cosas:
+Expo exporta rutas planas como `tema1/sample.html`, pero Pages solo resuelve `/tema1/sample` si existe `tema1/sample/index.html`. El script `scripts/preparar-github-pages.mjs` hace tres cosas:
 
-1. Duplica cada página como `<ruta>/index.html`.
+1. Duplica cada página en su carpeta como `<ruta>/index.html`.
 2. Copia `+not-found.html` a `404.html` (página de error de la app).
-3. Crea `.nojekyll`, porque Jekyll ignora por defecto las carpetas que empiezan por guion bajo (`_expo`).
+3. Crea `.nojekyll` para que Jekyll no ignore la carpeta `_expo` (las carpetas que empiezan por guion bajo se descartan por defecto).
 
 ```bash
 npm run build:web        # Solo exporta la web en dist/
@@ -530,7 +720,7 @@ npm run build:web:pages  # Exporta dist/ y lo adapta a GitHub Pages
 
 En el repositorio: **Settings → Pages → Build and deployment → Source: "GitHub Actions"**.
 
-Esto es lo que autoriza al workflow a publicar con el `GITHUB_TOKEN` del propio repositorio (no hay que crear ramas `gh-pages` ni tokens manuales). Si se deja en "Deploy from a branch", el job `deploy` falla con *"Get Pages site failed"*.
+Esto es lo que autoriza al workflow a publicar con el `GITHUB_TOKEN` del propio repositorio (no hay que crear ramas `gh-pages` ni tokens manuales). Si se deja en "Deploy from a branch", el job `deploy` falla con *"Get Pages site failed"*; y si el repositorio es de una organización, puede hacer falta permitirlo en la política de Actions.
 
 ### 5. La pipeline `.github/workflows/deploy-pages.yml`
 
@@ -542,13 +732,47 @@ Esto es lo que autoriza al workflow a publicar con el `GITHUB_TOKEN` del propio 
 | job `build` | `checkout` → Node 22 (lo exige Expo SDK 58) → `npm ci` → `npm run build:web:pages` → `configure-pages` → sube `dist/` como artefacto. |
 | job `deploy` | `actions/deploy-pages@v5` publica el artefacto en el entorno `github-pages`. |
 
-### 6. Comprobar el resultado
+```yaml
+name: Deploy a GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:web:pages
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist, include-hidden-files: true }
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+```
+
+### 6. Comprobar el resultado y fallos típicos
 
 1. Pestaña **Actions** → workflow *"Deploy a GitHub Pages"* → el job `deploy` debe terminar en verde.
 2. Abre `https://usuario.github.io/<repo>/` y navega por los temas.
 3. Recarga con F5 en una ruta interna (`/tema3/detalle`): si carga, el paso 3 está bien hecho.
-
-### 7. Fallos típicos
 
 | Síntoma | Causa habitual |
 | :--- | :--- |
@@ -556,3 +780,171 @@ Esto es lo que autoriza al workflow a publicar con el `GITHUB_TOKEN` del propio 
 | La portada va, pero `/tema1/sample` da 404 al recargar | Faltan los `<ruta>/index.html` del paso 3. |
 | El job `deploy` falla con *"Get Pages site failed"* | Pages no está activado con origen "GitHub Actions". |
 | El workflow no aparece en *Actions* | El archivo no está en `.github/workflows/` de la rama `master`. |
+
+> **Laboratorio:** en `/tema8/sample` se recorre paso a paso el despliegue completo (`app.json`, script, ajuste de Pages, workflow y push) con comprobaciones, diagnóstico de fallos y un botón para abrir el sitio publicado.
+
+---
+
+## Tema 9: Componentes Extra, Animaciones y Gestos
+
+Estos siete componentes cubren los huecos que quedaban frente a la web (botón prefabricado, interruptor, imagen de fondo, spinner, barra de estado, modal y deslizar para actualizar). Además, para que una app se sienta nativa, añadimos animaciones fluidas y gestos complejos con **`react-native-reanimated`** y **`react-native-gesture-handler`**, que se ejecutan en el hilo nativo a 60/120 FPS.
+
+### 1. Los siete componentes extra
+
+| Componente | Para qué sirve | Detalle clave |
+| :--- | :--- | :--- |
+| `<Button>` | Botón nativo prefabricado | Solo acepta `title`, `onPress`, `color` y `disabled`; al no permitir estilos propios, para diseño personalizado se usa `<Pressable>`. Sirve para prototipos rápidos o botones de `Alert`. |
+| `<Switch>` | Interruptor booleano (checkbox) | Equivale a `<input type="checkbox">`, pero se dibuja como el interruptor de los ajustes del teléfono. Se controla con `value` y `onValueChange`, y admite `trackColor`, `thumbColor` y `disabled`. |
+| `<ImageBackground>` | Imagen de fondo (`background-image`) | La imagen ocupa todo el contenedor y el contenido se escribe como hijos. Necesita `width`/`height` (o `flex: 1`) en `style`, e `imageStyle` para redondear o cubrir bordes. |
+| `<ActivityIndicator>` | Rueda de carga (spinner) | Spinner nativo. Se muestra condicionalmente con un estado y acepta `size` (`"small"` o `"large"`), `color` y `animating` para pausarlo. |
+| `<StatusBar>` | Barra del sistema (hora, batería, cobertura) | Con `barStyle="light-content"` los iconos son blancos; `backgroundColor` solo funciona en Android y `hidden` la oculta. En Expo Router se declara una vez en `app/_layout.js`. |
+| `<Modal>` | Ventana superpuesta (diálogo) | Se coloca encima de todo. Necesita `visible` atado a un estado y `onRequestClose` para el botón físico "atrás" de Android. No se cierra solo: hay que añadir un botón que ponga `visible` en `false`. |
+| `<RefreshControl>` | Gesto de deslizar para actualizar | Se pasa como prop `refreshControl` a un `ScrollView` o `FlatList`: al tirar hacia abajo se ejecuta `onRefresh` y `refreshing` debe volver a `false` al terminar. Es exclusivo de móvil: `react-native-web` no lo implementa, por eso en web se ofrece un botón equivalente. |
+
+```jsx
+import { Button, Switch, ActivityIndicator, Modal, RefreshControl } from 'react-native';
+
+// Botón prefabricado (poco personalizable)
+<Button title="Aceptar" onPress={aceptar} color="#2563eb" />
+
+// Interruptor booleano
+<Switch
+  value={activado}
+  onValueChange={setActivado}
+  trackColor={{ false: '#cbd5e1', true: '#2563eb' }}
+/>
+
+// Rueda de carga mientras dura la petición
+{cargando && <ActivityIndicator size="large" color="#2563eb" />}
+
+// Ventana modal con cierre manual
+<Modal visible={abierto} animationType="slide" onRequestClose={cerrar}>
+  <Text>Contenido del modal</Text>
+  <Button title="Cerrar" onPress={cerrar} />
+</Modal>
+
+// Lista con gesto de actualizar
+<FlatList
+  data={noticias}
+  refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} />}
+/>
+```
+
+### 2. Animaciones con `react-native-reanimated`
+
+No animes con `useState`: cada cambio provoca un re-render en el hilo de JavaScript y la animación pierde fotogramas. **Reanimated** ejecuta las animaciones en el hilo nativo/UI mediante *worklets*.
+
+```bash
+npx expo install react-native-reanimated react-native-worklets
+```
+
+El plugin de Babel lo configura automáticamente `babel-preset-expo` (Reanimated 4 requiere `react-native-worklets`).
+
+* **`useSharedValue`:** guarda el estado animado sin re-renderizar (`const escala = useSharedValue(1)`).
+* **`useAnimatedStyle`:** convierte los valores compartidos en estilos que lee el hilo nativo (`useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }))`).
+* **`withTiming`:** transición con duración fija en milisegundos.
+* **`withSpring`:** transición con física de muelle y rebote natural.
+* **`<Animated.View>`:** aplica el estilo animado en cada fotograma.
+
+```jsx
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
+function CajaAnimada() {
+  const escala = useSharedValue(1);
+  const rotacion = useSharedValue(0);
+
+  const estiloAnimado = useAnimatedStyle(() => ({
+    transform: [
+      { scale: escala.value },
+      { rotate: `${rotacion.value}deg` },
+    ],
+  }));
+
+  return <Animated.View style={[styles.caja, estiloAnimado]} />;
+}
+
+// Al pulsar: escala.value = withSpring(1.35, { damping: 6 });
+//            escala.value = withTiming(0.75, { duration: 450 });
+```
+
+### 3. Gestos con `react-native-gesture-handler`
+
+**Gesture Handler** reconoce gestos nativos (`pan`, `tap`, `pinch`, `longPress`, flings...) y los ejecuta sin bloquear el hilo de JavaScript.
+
+```bash
+npx expo install react-native-gesture-handler
+```
+
+Hay que envolver la raíz de la app (`app/_layout.js`) con `<GestureHandlerRootView style={{ flex: 1 }}>`. Para gestos modernos se usa `GestureDetector` con `Gesture.Pan()`, `Gesture.Tap()`, etc.; sus callbacks `onBegin`, `onUpdate` y `onEnd` pueden escribir directamente en valores compartidos de Reanimated. Combinado con `withSpring`, un gesto de arrastrar una tarjeta vuelve a su sitio con física natural. También se pueden combinar gestos con `Gesture.Race` o `Gesture.Simultaneous`.
+
+```jsx
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+
+function TarjetaArrastrable() {
+  const desplazamientoX = useSharedValue(0);
+  const desplazamientoY = useSharedValue(0);
+  const escala = useSharedValue(1);
+
+  const gestoPan = Gesture.Pan()
+    .onBegin(() => {
+      escala.value = withSpring(1.06, { damping: 10 });
+    })
+    .onUpdate((evento) => {
+      desplazamientoX.value = evento.translationX;
+      desplazamientoY.value = evento.translationY;
+    })
+    .onEnd(() => {
+      desplazamientoX.value = withSpring(0, { damping: 12 });
+      desplazamientoY.value = withSpring(0, { damping: 12 });
+      escala.value = withSpring(1, { damping: 12 });
+    });
+
+  const estiloArrastre = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: desplazamientoX.value },
+      { translateY: desplazamientoY.value },
+      { scale: escala.value },
+    ],
+  }));
+
+  return (
+    <GestureDetector gesture={gestoPan}>
+      <Animated.View style={[styles.tarjeta, estiloArrastre]}>
+        <Text>Arrástrame</Text>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+// app/_layout.js: raíz envuelta con GestureHandlerRootView
+<GestureHandlerRootView style={{ flex: 1 }}>
+  <Stack>...</Stack>
+</GestureHandlerRootView>
+```
+
+> **Laboratorio:** en `/tema9/sample` se prueban los siete componentes extra y se incluyen dos demos reales: una caja animada con `useSharedValue`, `useAnimatedStyle`, `withSpring` y `withTiming`, y una tarjeta arrastrable con `Gesture.Pan()` + `GestureDetector` que vuelve a su sitio con `withSpring(0)`. En web el `RefreshControl` se sustituye por un botón equivalente.
+
+---
+
+## 🛠️ Cómo ejecutar y comprobar este proyecto
+
+```bash
+npx expo start          # Servidor de desarrollo (móvil con Expo Go o web con w)
+npx expo-doctor         # Diagnóstico de dependencias y configuración
+npx expo install --fix  # Corrige versiones incompatibles con el SDK
+npm run build:web:pages # Export web estático adaptado a GitHub Pages
+```
+
+* Las carpetas `ios/` y `android/` no están en el repositorio: son generadas por Continuous Native Generation y nunca se editan a mano.
+* Si añades una librería con código nativo (Reanimated, Gesture Handler...), la app necesita un Development Build para móvil (`npx expo run:ios|android` o `eas build --profile development`), aunque en web y en Expo Go (paquetes incluidos) puede seguir probándose.
+* Recuerda hacer `git push` a `master` incluyendo `package-lock.json` para que el workflow de GitHub Pages ejecute `npm ci` correctamente.

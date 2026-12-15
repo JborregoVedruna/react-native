@@ -2,7 +2,7 @@
  * @fileoverview Botón reutilizable de la aplicación.
  *
  * En React Native no existe el elemento HTML `<button>`: usamos `<Pressable>`
- * (ver README, Fase 2). Este componente centraliza el estilo, el feedback visual
+ * (ver README, Tema 1). Este componente centraliza el estilo, el feedback visual
  * al pulsar (`pressed`) y la paleta de colores del modo claro/oscuro, para que
  * todas las pantallas del temario tengan botones coherentes.
  */

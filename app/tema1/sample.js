@@ -1,7 +1,7 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 1 (`/tema1/sample`).
  *
- * Traduce a código real la teoría de la Fase 2 del README:
+ * Traduce a código real la teoría del Tema 1 del README:
  * - `<View>` como contenedor universal.
  * - `<Text>` obligatorio para cualquier cadena de texto.
  * - `<TextInput>` con `onChangeText` (entrega el string directo).

@@ -1,175 +1,199 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 7 (`/tema7/sample`).
  *
- * No ejecuta ningún despliegue real (eso lo hace GitHub Actions): simula paso a
- * paso el proceso completo para que el alumno vea, en orden, qué archivo se toca
- * en cada fase, qué comando se ejecuta y qué se comprueba en GitHub.
+ * No compila nada real (eso se hace en la nube de Expo con `eas build`):
+ * 1. Selector interactivo de los perfiles de `eas.json` (development, preview y production).
+ * 2. Comparativa entre Expo Go, Development Build y los binarios de preview/production.
+ * 3. Checklist de publicación (iniciar sesión, configurar, compilar, enviar y actualizar).
+ * 4. Bloque de código de referencia con `eas.json`, `app.json` y los comandos EAS.
  */
 
 import { useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import PantallaEjemplo from '../../src/components/PantallaEjemplo';
 import CajaCodigo from '../../src/components/CajaCodigo';
 import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
 
 /**
- * URL real del sitio publicado de este repositorio.
- * Se usa en el último paso para abrir la app desplegada en una pestaña nueva.
- *
- * @type {string}
- */
-const URL_DEL_SITIO = 'https://jborregovedruna.github.io/react-native/';
-
-/**
- * Pasos del despliegue, en el orden en que hay que hacerlos.
- * Cada paso indica qué archivo o pantalla se toca, qué se escribe en él y por qué.
+ * Perfiles que se pueden declarar dentro de `build` en `eas.json`.
+ * Cada perfil responde a una necesidad distinta: desarrollar con módulos nativos,
+ * repartir una versión interna a testers o generar el paquete para las tiendas.
  *
  * @type {Array<{
+ *   id: string,
+ *   nombre: string,
+ *   paraQue: string,
+ *   distribucion: string,
+ *   formato: string,
+ *   comando: string,
+ *   configuracion: string
+ * }>}
+ */
+const PERFILES_EAS = [
+  {
+    id: 'development',
+    nombre: 'development',
+    paraQue:
+      'Crea un Development Client (una versión de desarrollo de tu propia app) para probar módulos nativos que Expo Go no incluye. Se instala en el móvil o emulador y se conecta al servidor de Metro igual que Expo Go, conservando Fast Refresh.',
+    distribucion: 'internal',
+    formato: 'Development Client (developmentClient: true)',
+    comando: 'eas build --platform android --profile development',
+    configuracion: `"development": {
+  "developmentClient": true,
+  "distribution": "internal"
+}`,
+  },
+  {
+    id: 'preview',
+    nombre: 'preview',
+    paraQue:
+      'Genera un instalador interno para testers o QA sin pasar por las tiendas. En Android se suele pedir un APK instalable directamente con un QR; en iOS se firma con un perfil de aprovisionamiento interno.',
+    distribucion: 'internal',
+    formato: 'APK en Android / build interno en iOS',
+    comando: 'eas build --platform android --profile preview',
+    configuracion: `"preview": {
+  "distribution": "internal",
+  "android": { "buildType": "apk" }
+}`,
+  },
+  {
+    id: 'production',
+    nombre: 'production',
+    paraQue:
+      'Genera el paquete listo para publicar en las tiendas: Android en formato .aab (Android App Bundle) e iOS en .ipa. Con autoIncrement el número de build sube solo en cada compilación para que App Store y Google Play acepten la nueva subida.',
+    distribucion: 'store',
+    formato: '.aab en Android / .ipa en iOS',
+    comando: 'eas build --platform all --profile production',
+    configuracion: `"production": {
+  "autoIncrement": true,
+  "android": { "buildType": "app-bundle" }
+}`,
+  },
+];
+
+/**
+ * Comparativa de los cuatro entornos por los que pasa una app Expo.
+ * Sirve para decidir cuándo basta con Expo Go y cuándo hace falta un build propio.
+ *
+ * @type {Array<{
+ *   id: string,
+ *   nombre: string,
+ *   contenedor: string,
+ *   modulosNativos: string,
+ *   instalar: string
+ * }>}
+ */
+const ENTORNOS = [
+  {
+    id: 'expo-go',
+    nombre: 'Expo Go',
+    contenedor: 'App genérica de Expo (ya trae módulos fijos)',
+    modulosNativos: 'Solo los incluidos en Expo Go',
+    instalar: 'Se descarga de la tienda y se escanea un QR',
+  },
+  {
+    id: 'development-build',
+    nombre: 'Development Build',
+    contenedor: 'Tu propia app en modo desarrollo',
+    modulosNativos: 'Todos los que añadas con npx expo install',
+    instalar: 'Se compila con eas build --profile development',
+  },
+  {
+    id: 'preview',
+    nombre: 'Preview',
+    contenedor: 'Instalador interno de tu app',
+    modulosNativos: 'Todos, ya compilados en release',
+    instalar: 'Se compila con eas build --profile preview (APK/QR)',
+  },
+  {
+    id: 'production',
+    nombre: 'Production',
+    contenedor: 'Paquete firmado para tiendas',
+    modulosNativos: 'Todos, con firma de distribución',
+    instalar: 'eas build --profile production + eas submit',
+  },
+];
+
+/**
+ * Pasos recomendados para llevar la app de Expo Go a las tiendas.
+ * Cada paso incluye el comando exacto y qué comprobar antes de continuar.
+ *
+ * @type {Array<{
+ *   id: string,
  *   titulo: string,
- *   archivo: string,
+ *   donde: string,
  *   detalle: string,
- *   codigo: string,
+ *   comando: string,
  *   comprobacion: string
  * }>}
  */
-const PASOS_DESPLIEGUE = [
+const PASOS_PUBLICACION = [
   {
-    titulo: '1. Elegir el tipo de export web',
-    archivo: 'app.json',
+    id: 'cli',
+    titulo: 'Instalar EAS CLI e iniciar sesión',
+    donde: 'Terminal de tu ordenador',
     detalle:
-      'Expo puede exportar la web de tres formas: "single" (un único index.html, es una SPA), "server" (necesita un servidor con Node) y "static" (un HTML por ruta). GitHub Pages solo sabe servir archivos, así que usamos "static".',
-    codigo: `{
-  "expo": {
-    "web": {
-      "output": "static",
-      "bundler": "metro"
-    }
-  }
-}`,
+      'EAS CLI es la herramienta oficial de Expo para compilar, enviar a tiendas y publicar actualizaciones. Se instala de forma global con npm (o se ejecuta con npx eas-cli). Después inicia sesión con tu cuenta de Expo y comprueba con whoami que estás identificado.',
+    comando: `npm install -g eas-cli
+eas login
+eas whoami`,
     comprobacion:
-      'Comprueba que npx expo export --platform web termina y crea la carpeta dist/.',
+      'eas whoami muestra tu nombre de usuario de Expo sin pedir credenciales de nuevo.',
   },
   {
-    titulo: '2. Declarar la ruta base del repositorio',
-    archivo: 'app.json',
+    id: 'configurar',
+    titulo: 'Configurar el proyecto y sus identificadores',
+    donde: 'app.json y eas.json',
     detalle:
-      'El sitio vive en https://usuario.github.io/<repo>/, no en la raíz del dominio. baseUrl hace que Expo prefije los assets y las rutas con esa subcarpeta. Si el nombre del repositorio cambia, este valor hay que actualizarlo.',
-    codigo: `{
-  "expo": {
-    "experiments": {
-      "baseUrl": "/react-native"
-    }
-  }
-}`,
-    comprobacion:
-      'Abre dist/index.html y verifica que los <script src="..."> empiezan por /react-native/.',
-  },
-  {
-    titulo: '3. Adaptar dist/ a lo que Pages entiende',
-    archivo: 'scripts/preparar-github-pages.mjs',
-    detalle:
-      'Expo genera dist/tema1/sample.html, pero Pages solo responde en /tema1/sample si existe la carpeta tema1/sample/index.html. El script duplica cada página en su carpeta, copia +not-found.html a 404.html y crea .nojekyll para que no se ignore _expo.',
-    codigo: `// package.json
-"build:web": "expo export --platform web",
-"build:web:pages": "npm run build:web && node scripts/preparar-github-pages.mjs"`,
-    comprobacion:
-      'Tras ejecutarlo deben existir dist/tema1/sample/index.html, dist/404.html y dist/.nojekyll.',
-  },
-  {
-    titulo: '4. Activar Pages con origen "GitHub Actions"',
-    archivo: 'Settings → Pages del repositorio',
-    detalle:
-      'Sin este ajuste el job de despliegue falla con "Get Pages site failed". No hace falta rama gh-pages ni tokens: el workflow publica con el GITHUB_TOKEN del propio repositorio.',
-    codigo: `GitHub → tu repositorio → Settings
-  → Pages
-  → Build and deployment
-  → Source: "GitHub Actions"`,
-    comprobacion:
-      'La sección Pages debe mostrar "GitHub Actions" como origen (no "Deploy from a branch").',
-  },
-  {
-    titulo: '5. Añadir el workflow de despliegue',
-    archivo: '.github/workflows/deploy-pages.yml',
-    detalle:
-      'Dos jobs: "build" instala dependencias, exporta la web y sube el artefacto; "deploy" lo publica. Los permisos pages: write e id-token: write son obligatorios, y concurrency evita dos despliegues simultáneos.',
-    codigo: `on:
-  push:
-    branches: [master]
-  workflow_dispatch:
+      'eas build:configure crea eas.json y vincula el proyecto con tu cuenta de Expo (añade un projectId). Antes de compilar revisa app.json: name, slug, version, icono y, sobre todo, ios.bundleIdentifier y android.package, que deben ser identificadores únicos que no se repitan en las tiendas. Las carpetas ios/ y android/ no se editan a mano: se generan al compilar.',
+    comando: `eas build:configure
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run build:web:pages
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with: { path: dist, include-hidden-files: true }
-
-  deploy:
-    needs: build
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/deploy-pages@v5`,
+# app.json (fragmento)
+# "ios": { "bundleIdentifier": "com.tuempresa.temariorn" }
+# "android": { "package": "com.tuempresa.temariorn" }`,
     comprobacion:
-      'El archivo debe estar commiteado y en la rama master; si no, la pestaña Actions no muestra el workflow.',
+      'Existen eas.json y un projectId en app.json; bundleIdentifier y package están completos y son únicos.',
   },
   {
-    titulo: '6. Hacer push y comprobar el resultado',
-    archivo: 'Pestaña Actions',
+    id: 'compilar',
+    titulo: 'Compilar en la nube con eas build',
+    donde: 'Servidores de Expo',
     detalle:
-      'Cada push a master relanza el despliegue. Cuando el job "deploy" termina en verde, el sitio ya está actualizado en la URL del repositorio; los enlaces directos a cada tema también funcionan.',
-    codigo: `git add .
-git commit -m "deploy"
-git push origin master
-
-# Después: pestaña Actions → "Deploy a GitHub Pages" → job deploy
-# URL final: https://jborregovedruna.github.io/react-native/`,
+      'El comando sube tu código, elige el perfil indicado con --profile y compila el binario en los servidores de Expo (no necesitas un Mac para iOS). La primera vez EAS genera y guarda las credenciales de firma (keystore de Android, certificados de iOS) de forma automática. Al terminar ofrece un enlace y un QR de descarga.',
+    comando: `eas build --platform android --profile preview
+eas build --platform ios --profile production
+eas build --platform all --profile production
+eas build:list`,
     comprobacion:
-      'Recarga con F5 una ruta interna (por ejemplo /tema1/sample): si carga sin 404, el paso 3 está bien hecho.',
+      'La terminal muestra un enlace al build, un QR para instalar el APK de preview y el estado finishes sin errores.',
+  },
+  {
+    id: 'enviar',
+    titulo: 'Enviar a Google Play y App Store con eas submit',
+    donde: 'Google Play Console / App Store Connect',
+    detalle:
+      'eas submit sube automáticamente el último build de production a Google Play Console o a App Store Connect. En Android necesita la cuenta de servicio de Google Play configurada; en iOS requiere una cuenta de Apple Developer y pasa por la revisión de Apple antes de publicarse.',
+    comando: `eas submit --platform android --profile production
+eas submit --platform ios --profile production`,
+    comprobacion:
+      'El build aparece en Google Play Console (pista de pruebas) o en App Store Connect (TestFlight) listo para revisión.',
+  },
+  {
+    id: 'actualizar',
+    titulo: 'Publicar cambios JS sin revisión con eas update',
+    donde: 'Actualización OTA (Over The Air)',
+    detalle:
+      'Si solo cambias JavaScript, estilos o assets (no añades ni actualizas código nativo), eas update publica esa nueva versión en un canal por OTA: los usuarios la reciben al abrir la app sin reinstalar. Si cambias módulos nativos, permisos o la versión, hay que volver a compilar con eas build y enviar a las tiendas.',
+    comando: `eas update --branch production --message "Corrección de apuntes"
+eas update:list`,
+    comprobacion:
+      'eas update:list muestra la actualización publicada en la rama production y la app la descarga al reabrirse.',
   },
 ];
 
 /**
- * Errores habituales y su causa, para la tarjeta de diagnóstico final.
- *
- * @type {Array<{ sintoma: string, causa: string }>}
- */
-const PROBLEMAS_FRECUENTES = [
-  {
-    sintoma: 'La página sale en blanco.',
-    causa:
-      'baseUrl no coincide con el nombre del repositorio: los assets se piden a una ruta que no existe.',
-  },
-  {
-    sintoma: 'La portada va, pero /tema1/sample da 404 al recargar.',
-    causa:
-      'Falta tema1/sample/index.html: no se ejecutó el script del paso 3.',
-  },
-  {
-    sintoma: 'El job deploy falla con "Get Pages site failed".',
-    causa: 'Pages no está activado con origen "GitHub Actions" (paso 4).',
-  },
-  {
-    sintoma: 'El workflow no aparece en Actions.',
-    causa:
-      'El archivo no está en .github/workflows/ de la rama master, o el push no llegó al remoto.',
-  },
-];
-
-/**
- * Ruta `/tema7/sample`: simulador paso a paso del despliegue en GitHub Pages.
+ * Ruta `/tema7/sample`: simulador interactivo de EAS Build y publicación.
  *
  * @returns {JSX.Element} Pantalla interactiva del Tema 7.
  */
@@ -177,55 +201,66 @@ export default function Tema7Sample() {
   // Paso 1: Paleta global para respetar el modo claro/oscuro.
   const { colores } = useProgreso();
 
-  // Paso 2: Índice del paso que se está mostrando (0 = primero).
+  // Paso 2: Perfil de eas.json seleccionado en el selector de la tarjeta 1.
+  const [indicePerfil, setIndicePerfil] = useState(0);
+
+  // Paso 3: Índice del paso de publicación que se muestra en detalle.
   const [indicePaso, setIndicePaso] = useState(0);
 
-  // Paso 3: Datos del paso actual y utilidades de navegación.
-  const pasoActual = PASOS_DESPLIEGUE[indicePaso];
+  // Paso 4: Mapa de pasos marcados como hechos por el alumno ({ cli: true... }).
+  const [pasosCompletados, setPasosCompletados] = useState({});
+
+  // Paso 5: Datos derivados del perfil, paso y progreso actuales.
+  const perfilActual = PERFILES_EAS[indicePerfil];
+  const pasoActual = PASOS_PUBLICACION[indicePaso];
   const esPrimerPaso = indicePaso === 0;
-  const esUltimoPaso = indicePaso === PASOS_DESPLIEGUE.length - 1;
+  const esUltimoPaso = indicePaso === PASOS_PUBLICACION.length - 1;
+  const cantidadCompletados = PASOS_PUBLICACION.filter(
+    (paso) => pasosCompletados[paso.id]
+  ).length;
+  const porcentajeCompletado = Math.round(
+    (cantidadCompletados / PASOS_PUBLICACION.length) * 100
+  );
+  const pasoHecho = Boolean(pasosCompletados[pasoActual.id]);
 
   /**
-   * Avanza al siguiente paso del simulador (nunca más allá del último).
+   * Retrocede al paso anterior del checklist sin salirse del primero.
    *
    * @returns {void}
    */
-  function pasoAnterior() {
+  function irPasoAnterior() {
     setIndicePaso((indice) => Math.max(0, indice - 1));
   }
 
   /**
-   * Retrocede al paso anterior del simulador (nunca antes del primero).
+   * Avanza al siguiente paso del checklist sin pasarse del último.
    *
    * @returns {void}
    */
-  function pasoSiguiente() {
-    setIndicePaso((indice) => Math.min(PASOS_DESPLIEGUE.length - 1, indice + 1));
+  function irPasoSiguiente() {
+    setIndicePaso((indice) => Math.min(PASOS_PUBLICACION.length - 1, indice + 1));
   }
 
   /**
-   * Abre el sitio publicado en el navegador o en el navegador del teléfono.
-   * `Linking.openURL` es el equivalente nativo a `window.open`; en web
-   * react-native-web lo traduce a una navegación del navegador.
+   * Marca o desmarca el paso actual como completado usando la forma funcional
+   * de setState para no perder cambios anteriores.
    *
-   * @returns {Promise<void>}
+   * @returns {void}
    */
-  async function abrirSitioPublicado() {
-    try {
-      await Linking.openURL(URL_DEL_SITIO);
-    } catch (error) {
-      // Si el dispositivo no puede abrir enlaces, al menos dejamos rastro en consola.
-      console.warn('No se pudo abrir el sitio publicado:', error);
-    }
+  function alternarPasoActual() {
+    setPasosCompletados((mapaAnterior) => ({
+      ...mapaAnterior,
+      [pasoActual.id]: !mapaAnterior[pasoActual.id],
+    }));
   }
 
   return (
     <PantallaEjemplo
-      titulo="Despliegue paso a paso"
-      descripcion="Recorre las seis fases del despliegue: qué archivo se edita, qué se comprueba y qué hace GitHub Actions por ti."
+      titulo="De Expo Go a las tiendas con EAS Build"
+      descripcion="Elige un perfil de eas.json, compara los entornos de compilación y recorre el checklist para publicar tu app en Google Play y App Store."
     >
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 1: Barra de progreso del proceso
+          TARJETA 1: Selector de perfiles de eas.json
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -234,58 +269,208 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Progreso del despliegue
+          1. Perfiles de eas.json
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Paso {indicePaso + 1} de {PASOS_DESPLIEGUE.length}
+          eas.json agrupa la configuración de compilación en perfiles. Elige uno
+          para ver para qué sirve, qué formato genera y con qué comando se lanza:
         </Text>
 
-        {/* Barra de progreso calculada con el porcentaje de pasos visitados. */}
-        <View style={[styles.barraFondo, { backgroundColor: colores.superficieSecundaria }]}>
+        {/* Chips para seleccionar el perfil de compilación. */}
+        <View style={styles.opcionesFila}>
+          {PERFILES_EAS.map((perfil, indice) => {
+            const activo = indice === indicePerfil;
+
+            return (
+              <Pressable
+                key={perfil.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activo }}
+                onPress={() => setIndicePerfil(indice)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: activo
+                      ? colores.primario
+                      : colores.superficie,
+                    borderColor: activo ? colores.primario : colores.borde,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipTexto,
+                    { color: activo ? '#ffffff' : colores.textoSecundario },
+                  ]}
+                >
+                  {perfil.nombre}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Detalle del perfil seleccionado. */}
+        <View
+          style={[
+            styles.detallePerfil,
+            { backgroundColor: colores.superficieSecundaria },
+          ]}
+        >
+          <Text style={[styles.detalleTitulo, { color: colores.textoPrincipal }]}>
+            Perfil "{perfilActual.nombre}"
+          </Text>
+          <Text style={[styles.detalleTexto, { color: colores.textoSecundario }]}>
+            {perfilActual.paraQue}
+          </Text>
+
+          <View style={styles.filaDato}>
+            <Text style={[styles.etiqueta, { color: colores.textoSecundario }]}>
+              Distribución
+            </Text>
+            <Text style={[styles.valor, { color: colores.primario }]}>
+              {perfilActual.distribucion}
+            </Text>
+          </View>
+          <View style={styles.filaDato}>
+            <Text style={[styles.etiqueta, { color: colores.textoSecundario }]}>
+              Formato
+            </Text>
+            <Text style={[styles.valor, { color: colores.primario }]}>
+              {perfilActual.formato}
+            </Text>
+          </View>
+        </View>
+
+        {/* Configuración del perfil y comando para lanzarlo. */}
+        <CajaCodigo
+          codigo={`// eas.json → "build"\n${perfilActual.configuracion}\n\n# Compilar con este perfil\n${perfilActual.comando}`}
+        />
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 2: Comparativa de entornos
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          2. Expo Go, Development Build, Preview y Production
+        </Text>
+
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          Expo Go basta para aprender y prototipar, pero no puede incluir
+          módulos nativos propios ni generar los paquetes que piden las tiendas.
+          Estas son las diferencias clave:
+        </Text>
+
+        {ENTORNOS.map((entorno) => (
+          <View
+            key={entorno.id}
+            style={[
+              styles.filaEntorno,
+              {
+                backgroundColor: colores.superficieSecundaria,
+                borderColor: colores.borde,
+              },
+            ]}
+          >
+            <Text style={[styles.entornoTitulo, { color: colores.primario }]}>
+              {entorno.nombre}
+            </Text>
+            <Text style={[styles.entornoTexto, { color: colores.textoPrincipal }]}>
+              {entorno.contenedor}
+            </Text>
+            <Text style={[styles.entornoTexto, { color: colores.textoSecundario }]}>
+              Módulos nativos: {entorno.modulosNativos}
+            </Text>
+            <Text style={[styles.entornoTexto, { color: colores.textoSecundario }]}>
+              Cómo se usa: {entorno.instalar}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 3: Checklist de publicación
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          3. Checklist de publicación
+        </Text>
+
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          Pasos completados: {cantidadCompletados} de {PASOS_PUBLICACION.length}{' '}
+          ({porcentajeCompletado}%)
+        </Text>
+
+        {/* Barra de progreso visual del checklist. */}
+        <View
+          style={[
+            styles.barraFondo,
+            { backgroundColor: colores.superficieSecundaria },
+          ]}
+        >
           <View
             style={[
               styles.barraRelleno,
-              {
-                backgroundColor: colores.exito,
-                width: `${
-                  ((indicePaso + 1) / PASOS_DESPLIEGUE.length) * 100
-                }%`,
-              },
+              { backgroundColor: colores.exito, width: `${porcentajeCompletado}%` },
             ]}
           />
         </View>
 
-        {/* Lista de comprobación: los pasos ya recorridos salen marcados. */}
-        <View style={styles.listaPasos}>
-          {PASOS_DESPLIEGUE.map((paso, indice) => {
-            const completado = indice <= indicePaso;
-            const activo = indice === indicePaso;
+        {/* Lista de pasos: pulsar uno lo selecciona para ver su detalle. */}
+        {PASOS_PUBLICACION.map((paso, indice) => {
+          const completado = Boolean(pasosCompletados[paso.id]);
+          const activo = indice === indicePaso;
 
-            return (
+          return (
+            <Pressable
+              key={paso.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: activo }}
+              onPress={() => setIndicePaso(indice)}
+              style={[
+                styles.filaPaso,
+                {
+                  backgroundColor: activo
+                    ? colores.superficieSecundaria
+                    : 'transparent',
+                  borderColor: activo ? colores.primario : colores.borde,
+                },
+              ]}
+            >
               <Text
-                key={paso.titulo}
                 style={[
-                  styles.filaPaso,
+                  styles.pasoTexto,
                   {
                     color: activo
                       ? colores.primario
                       : completado
                         ? colores.exito
-                        : colores.textoSecundario,
+                        : colores.textoPrincipal,
                     fontWeight: activo ? 'bold' : 'normal',
                   },
                 ]}
               >
-                {completado ? '✅' : '⬜'} {paso.titulo}
+                {completado ? '✅' : '⬜'} {indice + 1}. {paso.titulo}
               </Text>
-            );
-          })}
-        </View>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 2: Detalle del paso actual (archivo, motivo y código)
+          TARJETA 4: Detalle del paso de publicación seleccionado
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -294,18 +479,18 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          {pasoActual.titulo}
+          Paso {indicePaso + 1} de {PASOS_PUBLICACION.length}: {pasoActual.titulo}
         </Text>
 
-        {/* Archivo o pantalla que hay que tocar en este paso. */}
+        {/* Insignia con el lugar donde se ejecuta el paso. */}
         <View
           style={[
-            styles.insigniaArchivo,
+            styles.insigniaLugar,
             { backgroundColor: colores.superficieSecundaria },
           ]}
         >
-          <Text style={[styles.textoArchivo, { color: colores.primario }]}>
-            📄 {pasoActual.archivo}
+          <Text style={[styles.textoLugar, { color: colores.primario }]}>
+            📍 {pasoActual.donde}
           </Text>
         </View>
 
@@ -313,32 +498,47 @@ export default function Tema7Sample() {
           {pasoActual.detalle}
         </Text>
 
-        {/* Bloque de código exacto que se escribe en ese archivo. */}
-        <CajaCodigo codigo={pasoActual.codigo} />
+        {/* Comandos exactos del paso. */}
+        <CajaCodigo codigo={pasoActual.comando} />
 
-        {/* Cómo saber que ese paso ha quedado bien. */}
+        {/* Cómo comprobar que el paso ha salido bien. */}
         <Text style={[styles.comprobacion, { color: colores.exito }]}>
           ✔ Comprobación: {pasoActual.comprobacion}
         </Text>
 
-        {/* Navegación entre pasos, deshabilitando los extremos. */}
+        {/* Acciones para marcar el paso y navegar entre pasos. */}
         <View style={styles.acciones}>
           <BotonAccion
-            titulo="← Anterior"
-            tipo="secundario"
-            deshabilitado={esPrimerPaso}
-            onPress={pasoAnterior}
+            titulo={
+              pasoHecho
+                ? '↩️ Marcar este paso como pendiente'
+                : '✅ Marcar este paso como hecho'
+            }
+            tipo={pasoHecho ? 'secundario' : 'exito'}
+            onPress={alternarPasoActual}
           />
-          <BotonAccion
-            titulo={esUltimoPaso ? 'Fin del recorrido' : 'Siguiente →'}
-            deshabilitado={esUltimoPaso}
-            onPress={pasoSiguiente}
-          />
+          <View style={styles.filaBotones}>
+            <View style={styles.botonMitad}>
+              <BotonAccion
+                titulo="← Anterior"
+                tipo="secundario"
+                deshabilitado={esPrimerPaso}
+                onPress={irPasoAnterior}
+              />
+            </View>
+            <View style={styles.botonMitad}>
+              <BotonAccion
+                titulo={esUltimoPaso ? 'Fin del checklist' : 'Siguiente →'}
+                deshabilitado={esUltimoPaso}
+                onPress={irPasoSiguiente}
+              />
+            </View>
+          </View>
         </View>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: Resultado final
+          TARJETA 5: Código de referencia completo
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -347,44 +547,56 @@ export default function Tema7Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Resultado
+          5. Código de referencia
         </Text>
 
-        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Cuando el workflow termina en verde, la app queda publicada en esta
-          dirección (con HTTPS incluido y sin coste):
-        </Text>
+        <CajaCodigo
+          codigo={`// eas.json (perfiles de compilación)
+{
+  "cli": { "version": ">= 16.0.0" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal"
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}
 
-        <Text selectable style={[styles.url, { color: colores.primario }]}>
-          {URL_DEL_SITIO}
-        </Text>
+// app.json (identificadores únicos para las tiendas)
+{
+  "expo": {
+    "name": "Temario React Native",
+    "slug": "MiApp",
+    "version": "1.0.0",
+    "ios": { "bundleIdentifier": "com.tuempresa.temariorn" },
+    "android": { "package": "com.tuempresa.temariorn" }
+  }
+}
 
-        <BotonAccion titulo="Abrir el sitio publicado" tipo="exito" onPress={abrirSitioPublicado} />
-      </View>
+# Flujo completo con EAS
+npm install -g eas-cli
+eas login
+eas build:configure
 
-      {/* ─────────────────────────────────────────────────────────────
-          TARJETA 4: Diagnóstico de los fallos más habituales
-          ───────────────────────────────────────────────────────────── */}
-      <View
-        style={[
-          styles.tarjeta,
-          { backgroundColor: colores.superficie, borderColor: colores.borde },
-        ]}
-      >
-        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Si algo falla
-        </Text>
+eas build --platform android --profile preview
+eas build --platform all --profile production
 
-        {PROBLEMAS_FRECUENTES.map((problema) => (
-          <View key={problema.sintoma} style={styles.problema}>
-            <Text style={[styles.problemaSintoma, { color: colores.peligro }]}>
-              {problema.sintoma}
-            </Text>
-            <Text style={[styles.problemaCausa, { color: colores.textoSecundario }]}>
-              {problema.causa}
-            </Text>
-          </View>
-        ))}
+eas submit --platform android --profile production
+eas submit --platform ios --profile production
+
+eas update --branch production --message "Corrección de apuntes"`}
+        />
       </View>
     </PantallaEjemplo>
   );
@@ -400,12 +612,76 @@ const styles = StyleSheet.create({
   tarjetaTitulo: {
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   texto: {
     fontSize: 13,
     lineHeight: 19,
+    marginBottom: 12,
+  },
+  opcionesFila: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  chipTexto: {
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  detallePerfil: {
+    padding: 12,
+    borderRadius: 10,
     marginBottom: 10,
+  },
+  detalleTitulo: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 6,
+  },
+  detalleTexto: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 10,
+  },
+  filaDato: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 4,
+    gap: 12,
+  },
+  etiqueta: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  valor: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: 'bold',
+    textAlign: 'right',
+  },
+  filaEntorno: {
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 8,
+    gap: 4,
+  },
+  entornoTitulo: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 2,
+  },
+  entornoTexto: {
+    fontSize: 12,
+    lineHeight: 18,
   },
   barraFondo: {
     height: 8,
@@ -417,21 +693,25 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 4,
   },
-  listaPasos: {
-    gap: 4,
-  },
   filaPaso: {
-    fontSize: 13,
-    lineHeight: 19,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 6,
   },
-  insigniaArchivo: {
+  pasoTexto: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  insigniaLugar: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
     marginBottom: 10,
   },
-  textoArchivo: {
+  textoLugar: {
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -439,27 +719,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     fontWeight: '600',
-    marginTop: 8,
+    marginTop: 10,
     marginBottom: 12,
   },
   acciones: {
     gap: 10,
   },
-  url: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 12,
+  filaBotones: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  problema: {
-    marginBottom: 10,
-  },
-  problemaSintoma: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 2,
-  },
-  problemaCausa: {
-    fontSize: 13,
-    lineHeight: 18,
+  botonMitad: {
+    flex: 1,
   },
 });

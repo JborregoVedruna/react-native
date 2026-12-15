@@ -2,7 +2,7 @@
  * @fileoverview Contexto global de la aplicación para gestionar el progreso de estudio
  * del alumno y la preferencia de tema claro/oscuro, persistidos en AsyncStorage.
  *
- * Sigue la recomendación de la Fase 1 y Fase 5 del README.md:
+ * Sigue la recomendación de los Temas 0 y 4 del README.md:
  * usar React Context (`useContext` + `useState`) junto con `@react-native-async-storage/async-storage`.
  */
 

@@ -6,7 +6,7 @@
  * 1. `<SafeAreaView>` para no quedar detrás del notch ni de la barra de gestos.
  * 2. `<ScrollView>` porque el contenido suele ser más alto que la pantalla.
  * 3. Cabecera común con insignia, título y descripción.
- * 4. Soporte opcional de `<KeyboardAvoidingView>` (se usa en el Tema 5).
+ * 4. Soporte opcional de `<KeyboardAvoidingView>` (se usa en el Tema 6).
  */
 
 import { useContext } from 'react';

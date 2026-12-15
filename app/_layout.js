@@ -1,18 +1,19 @@
 /**
  * @fileoverview Layout raíz de Expo Router (`app/_layout.js`).
- * Configura los proveedores globales (QueryClientProvider, SafeAreaProvider y
- * ProgresoProvider), la barra de estado (StatusBar) y el navegador tipo pila
- * (Stack) para todas las rutas.
+ * Configura los proveedores globales (GestureHandlerRootView,
+ * QueryClientProvider, SafeAreaProvider y ProgresoProvider), la barra de estado
+ * (StatusBar) y el navegador tipo pila (Stack) para todas las rutas.
  */
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProgresoProvider, useProgreso } from '../src/context/ProgresoContext';
 
 /**
- * Cliente de TanStack Query compartido por toda la app (Tema 4).
+ * Cliente de TanStack Query compartido por toda la app (Tema 5).
  *
  * Se crea UNA sola vez, fuera del componente, porque guarda la caché de las
  * consultas: si se creara dentro de `RootLayout` se reiniciaría en cada render
@@ -64,17 +65,27 @@ function StackNavegacion() {
           options={{ title: 'Asignatura React Native' }}
         />
 
+        {/* Tema 0: Crear el proyecto e instalar dependencias clave */}
+        <Stack.Screen
+          name="tema0/index"
+          options={{ title: 'Tema 0: Crear Proyecto' }}
+        />
+        <Stack.Screen
+          name="tema0/sample"
+          options={{ title: 'Ejemplo Práctico T0' }}
+        />
+
         {/* Tema 1: Componentes Nativos */}
         <Stack.Screen
           name="tema1/index"
-          options={{ title: 'Tema 1: Fundamentos' }}
+          options={{ title: 'Tema 1: Componentes Nativos' }}
         />
         <Stack.Screen
           name="tema1/sample"
           options={{ title: 'Ejemplo Práctico T1' }}
         />
 
-        {/* Tema 2: Estilos y Flexbox */}
+        {/* Tema 2: Estilos, Flexbox y NativeWind */}
         <Stack.Screen
           name="tema2/index"
           options={{ title: 'Tema 2: Estilos y Flexbox' }}
@@ -98,44 +109,64 @@ function StackNavegacion() {
           options={{ title: 'Detalle con parámetros' }}
         />
 
-        {/* Tema 4: Persistencia y Área Segura */}
+        {/* Tema 4: Persistencia local (AsyncStorage + useContext) */}
         <Stack.Screen
           name="tema4/index"
-          options={{ title: 'Tema 4: Persistencia y SafeArea' }}
+          options={{ title: 'Tema 4: Persistencia' }}
         />
         <Stack.Screen
           name="tema4/sample"
           options={{ title: 'Ejemplo Práctico T4' }}
         />
 
-        {/* Tema 5: Detalles de Producción */}
+        {/* Tema 5: TanStack Query (React Query) */}
         <Stack.Screen
           name="tema5/index"
-          options={{ title: 'Tema 5: Producción' }}
+          options={{ title: 'Tema 5: React Query' }}
         />
         <Stack.Screen
           name="tema5/sample"
           options={{ title: 'Ejemplo Práctico T5' }}
         />
 
-        {/* Tema 6: Componentes Extra (Button, Switch, Modal...) */}
+        {/* Tema 6: Área Segura, Teclado y Ciclo de Vida */}
         <Stack.Screen
           name="tema6/index"
-          options={{ title: 'Tema 6: Componentes Extra' }}
+          options={{ title: 'Tema 6: SafeArea y Teclado' }}
         />
         <Stack.Screen
           name="tema6/sample"
           options={{ title: 'Ejemplo Práctico T6' }}
         />
 
-        {/* Tema 7: Despliegue en GitHub Pages */}
+        {/* Tema 7: Compilación y Publicación (EAS Build) */}
         <Stack.Screen
           name="tema7/index"
-          options={{ title: 'Tema 7: GitHub Pages' }}
+          options={{ title: 'Tema 7: EAS Build' }}
         />
         <Stack.Screen
           name="tema7/sample"
           options={{ title: 'Ejemplo Práctico T7' }}
+        />
+
+        {/* Tema 8: Despliegue en GitHub Pages */}
+        <Stack.Screen
+          name="tema8/index"
+          options={{ title: 'Tema 8: GitHub Pages' }}
+        />
+        <Stack.Screen
+          name="tema8/sample"
+          options={{ title: 'Ejemplo Práctico T8' }}
+        />
+
+        {/* Tema 9: Componentes Extra y Animaciones */}
+        <Stack.Screen
+          name="tema9/index"
+          options={{ title: 'Tema 9: Componentes Extra' }}
+        />
+        <Stack.Screen
+          name="tema9/sample"
+          options={{ title: 'Ejemplo Práctico T9' }}
         />
       </Stack>
     </>
@@ -144,20 +175,29 @@ function StackNavegacion() {
 
 /**
  * Componente raíz de la aplicación exportado por defecto para Expo Router.
- * Envuelve toda la navegación con `SafeAreaProvider` y `ProgresoProvider`.
+ * Envuelve toda la navegación con los proveedores globales.
  *
  * @returns {JSX.Element} Árbol raíz de la aplicación.
  */
 export default function RootLayout() {
   return (
-    // Paso 1: QueryClientProvider deja disponible el caché de TanStack Query en
-    //         cualquier pantalla (se usa en el laboratorio del Tema 4).
-    <QueryClientProvider client={clienteConsultas}>
-      <SafeAreaProvider>
-        <ProgresoProvider>
-          <StackNavegacion />
-        </ProgresoProvider>
-      </SafeAreaProvider>
-    </QueryClientProvider>
+    // Paso 1: GestureHandlerRootView permite detectar gestos nativos en las
+    //         pantallas hijas (demo de Gesture Handler del Tema 9).
+    //         Debe ser el contenedor más externo y ocupar toda la pantalla.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* Paso 2: QueryClientProvider deja disponible la caché de TanStack Query en
+          cualquier pantalla (se usa en el laboratorio del Tema 5). */}
+      <QueryClientProvider client={clienteConsultas}>
+        {/* Paso 3: SafeAreaProvider calcula las zonas seguras (notch, barra de
+            gestos) para SafeAreaView y useSafeAreaInsets (Tema 6). */}
+        <SafeAreaProvider>
+          {/* Paso 4: ProgresoProvider guarda en AsyncStorage el progreso y el
+              modo claro/oscuro de toda la app (Temas 4 y 6). */}
+          <ProgresoProvider>
+            <StackNavegacion />
+          </ProgresoProvider>
+        </SafeAreaProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

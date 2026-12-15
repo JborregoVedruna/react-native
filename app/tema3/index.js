@@ -2,7 +2,7 @@
  * @fileoverview Pantalla de teoría del Tema 3 (`/tema3`).
  *
  * Reutiliza `TemaTeoriaLayout` con la teoría de navegación basada en archivos
- * de la Fase 4 del README.
+ * del Tema 3 del README.
  */
 
 import TemaTeoriaLayout from '../../src/components/TemaTeoriaLayout';
