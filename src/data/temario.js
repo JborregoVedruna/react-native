@@ -48,12 +48,12 @@ export const TEMARIO = [
       {
         titulo: '1. Requisitos previos: Node.js LTS, editor y Expo Go',
         descripcion:
-          'Instala Node.js en su versión LTS (incluye npm y npx). En el teléfono descarga Expo Go desde App Store o Google Play. Un editor como VS Code es opcional pero recomendable; los emuladores de Android/iOS solo son necesarios si quieres probar sin teléfono físico.',
+          'Instala Node.js en su versión LTS (incluye npm y npx). En el teléfono descarga Expo Go desde App Store o Google Play. Para el editor VS Code, instala las extensiones React Native Tools y Expo Tools (Expo Go es la app del móvil, no una extensión). Los emuladores de Android/iOS solo son necesarios si quieres probar sin teléfono físico; el emulador de Android es opcional y se explica en el punto OPTIONAL.',
       },
       {
-        titulo: '2. Crear el proyecto con npx create-expo-app@latest',
+        titulo: '2. Crear el proyecto con npx create-expo-app@latest y elegir plantilla',
         descripcion:
-          'npx descarga y ejecuta la herramienta oficial sin instalarla de forma global. El comando "npx create-expo-app@latest TemarioReactNative" crea una carpeta con la última versión de Expo SDK, React Native, Expo Router y la configuración lista para arrancar. Después entras con "cd TemarioReactNative". El archivo package.json tiene main: "expo-router/entry", que arranca Expo Router.',
+          'npx descarga y ejecuta la herramienta oficial sin instalarla de forma global. Sin opciones, "npx create-expo-app@latest TemarioReactNative" usa la plantilla default: incluye la última versión de Expo SDK, React Native, Expo Router, TypeScript y una pantalla de ejemplo lista para arrancar. Puedes elegir otra plantilla con --template: "blank" crea un proyecto mínimo en JavaScript con App.js y sin navegación (útil para partir de cero o practicar los fundamentos), "blank-typescript" es la misma con TypeScript, "tabs" configura pestañas con Expo Router y "bare-minimum" genera además las carpetas nativas android/ e ios/. Después entras con "cd TemarioReactNative". En este temario usamos la plantilla default porque ya trae Expo Router; package.json tiene main: "expo-router/entry".',
       },
       {
         titulo: '3. Instalar librerías con npx expo install (nunca npm install a ciegas)',
@@ -75,13 +75,23 @@ export const TEMARIO = [
         descripcion:
           'Navegación y sistema: expo-router, react-native-screens, react-native-safe-area-context, expo-linking, expo-constants y expo-status-bar. Almacenamiento local: @react-native-async-storage/async-storage. Datos de API: @tanstack/react-query. Animaciones y gestos: react-native-reanimated, react-native-worklets y react-native-gesture-handler. Estilos con Tailwind (opcional): nativewind y tailwindcss. Web: react-dom, react-native-web y @expo/metro-runtime. Cada una se explica en su tema correspondiente.',
       },
+      {
+        titulo: 'OPTIONAL. Emulador de Android con Android Studio (AVD)',
+        descripcion:
+          'Si no tienes un teléfono Android a mano, puedes probar la app en un emulador. Descarga e instala Android Studio desde developer.android.com/studio y, en su asistente, deja marcados Android SDK, Android Emulator y las herramientas de línea de comandos. Abre More Actions → Virtual Device Manager → Create device, elige un perfil de teléfono (por ejemplo Pixel) y una imagen del sistema Android (API reciente); termina el asistente y arranca el emulador con el botón de play. Comprueba que la virtualización está activada en la BIOS/UEFI (WHPX en Windows, Hypervisor.framework en macOS, KVM en Linux). Con el emulador encendido, ejecuta "npx expo start" y pulsa "a": Expo instala Expo Go automáticamente en el emulador y abre la app. Si tienes teléfono físico, este paso es completamente opcional.',
+      },
     ],
-    codigoDestacado: `# 1) Comprueba Node.js (debe ser una versión LTS)
+    codigoDestacado: `# 1) Comprueba Node.js (debe ser una versión LTS) e instala en VS Code
+#    las extensiones React Native Tools y Expo Tools
 node -v
 npm -v
 
 # 2) Crear el proyecto y entrar en la carpeta
+#    Plantillas: default (Expo Router, por defecto), blank (JS mínimo sin navegación),
+#    blank-typescript, tabs y bare-minimum
 npx create-expo-app@latest TemarioReactNative
+# Ejemplo con la plantilla en blanco:
+# npx create-expo-app@latest MiApp --template blank
 cd TemarioReactNative
 
 # 3) Instalar las dependencias clave (expo elige versiones compatibles)
@@ -93,7 +103,11 @@ npx expo install expo-router react-native-safe-area-context react-native-screens
 # 4) Arrancar el servidor de desarrollo
 npx expo start
 # Escanea el QR con Expo Go (Android) o con la cámara (iOS)
-# Teclas de la terminal: a = Android, i = iOS, w = web, r = recargar`,
+# Teclas de la terminal: a = Android, i = iOS, w = web, r = recargar
+
+# OPTIONAL: emulador de Android
+# Android Studio -> Virtual Device Manager -> Create device -> arranca el AVD
+# Con el emulador encendido, pulsa "a" en la terminal de npx expo start`,
   },
   {
     id: 'tema1',
@@ -128,7 +142,7 @@ npx expo start
       {
         titulo: '5. Listas eficientes: <ScrollView>, <FlatList> y <SectionList>',
         descripcion:
-          'ScrollView renderiza todos sus hijos a la vez (ideal para formularios o pantallas cortas). FlatList solo crea los elementos visibles en pantalla para ahorrar memoria RAM en listas largas. SectionList es un FlatList con cabeceras: recibe secciones con formato [{ titulo, data: [...] }] y agrupa los elementos por categorías. El antiguo ListView está obsoleto y ya no se usa.',
+          'ScrollView renderiza todos sus hijos a la vez: es la mejor opción para contenido corto o poco dinámico (formularios, una pantalla de ajustes, el detalle de un elemento). FlatList virtualiza y solo monta los elementos visibles: úsalo para listas largas o dinámicas de elementos del mismo tipo (feeds, contactos, mensajes, resultados de búsqueda) con keyExtractor y renderItem. SectionList es un FlatList con cabeceras de sección: úsalo cuando los elementos se agrupan por categorías (el temario por temas, una agenda por días, ajustes agrupados) con sections: [{ titulo, data: [...] }] y renderSectionHeader. Evita anidar una FlatList dentro de un ScrollView en la misma dirección y recuerda que el antiguo ListView está obsoleto.',
       },
     ],
     comparativaWeb: [
@@ -168,20 +182,58 @@ npx expo start
         regla: 'Datos por secciones con cabecera; sustituye al obsoleto ListView.',
       },
     ],
-    codigoDestacado: `<TextInput
-  placeholder="Ej. Laura Martínez"
-  value={nombreAlumno}
-  onChangeText={(texto) => setNombreAlumno(texto)}
+    codigoDestacado: `import {
+  View,
+  Text,
+  Image,
+  TextInput,
+  Pressable,
+  ScrollView,
+  FlatList,
+  SectionList,
+  StyleSheet,
+} from 'react-native';
+
+// <View>: contenedor universal con Flexbox en columna por defecto
+// <Text>: todo texto DEBE ir dentro de <Text>
+<View style={styles.contenedor}>
+  <Text style={styles.titulo}>Hola, React Native</Text>
+
+  {/* <Image>: width y height obligatorios */}
+  <Image
+    source={require('./assets/icon.png')}
+    style={{ width: 64, height: 64 }}
+  />
+
+  {/* <TextInput>: onChangeText recibe el string directo */}
+  <TextInput
+    placeholder="Ej. Laura Martínez"
+    value={nombreAlumno}
+    onChangeText={(texto) => setNombreAlumno(texto)}
+  />
+
+  {/* <Pressable>: onPress y estilo según pressed */}
+  <Pressable
+    style={({ pressed }) => [styles.boton, { opacity: pressed ? 0.7 : 1 }]}
+    onPress={() => confirmar()}
+  >
+    <Text style={styles.textoBoton}>Confirmar</Text>
+  </Pressable>
+</View>
+
+// <ScrollView>: pinta todos los hijos a la vez (contenido corto o estático)
+<ScrollView contentContainerStyle={{ padding: 16 }}>
+  <Text>Formulario o detalle corto</Text>
+</ScrollView>
+
+// <FlatList>: virtualiza listas largas o dinámicas de elementos iguales
+<FlatList
+  data={temas}
+  keyExtractor={(item) => item.id}
+  renderItem={({ item }) => <Text>{item.titulo}</Text>}
 />
 
-<Pressable
-  style={({ pressed }) => [styles.boton, { opacity: pressed ? 0.7 : 1 }]}
-  onPress={() => confirmar()}
->
-  <Text style={styles.textoBoton}>Confirmar</Text>
-</Pressable>
-
-// SectionList: FlatList con cabeceras de sección
+// <SectionList>: FlatList con cabeceras por categoría
 <SectionList
   sections={[
     { title: 'Teoría', data: ['Tema 1', 'Tema 2'] },
@@ -218,7 +270,7 @@ npx expo start
           'Si aplicas color: "red" o fontSize: 20 a un <View>, los <Text> de su interior NO heredarán ese estilo. Cada <Text> debe definir sus propios estilos tipográficos.',
       },
       {
-        titulo: '4. NativeWind: Tailwind CSS en React Native',
+        titulo: 'OPTIONAL. NativeWind: Tailwind CSS en React Native',
         descripcion:
           'NativeWind traduce las clases de utilidad de Tailwind a estilos nativos: <View className="flex-1 items-center justify-center bg-white"> y <Text className="text-xl font-bold text-blue-500">. Se instala con "npx expo install nativewind tailwindcss" (más las peer dependencies react-native-reanimated y react-native-safe-area-context) y se configura con tailwind.config.js (con presets: [require("nativewind/preset")] y content apuntando a app/ y src/), un global.css con las directivas @tailwind base/components/utilities, el preset "nativewind/babel" en babel.config.js, withNativeWind en metro.config.js, web.bundler: "metro" en app.json y un import "./global.css" en app/_layout.js. Las clases se pueden combinar con style, aunque conviene elegir un enfoque por componente. En este curso usamos StyleSheet para aprender la API nativa, pero NativeWind es muy útil si el equipo ya domina Tailwind.',
       },
@@ -575,42 +627,41 @@ eas update --branch production --message "Corrección de apuntes"`,
     ruta: '/tema8',
     rutaSample: '/tema8/sample',
     titulo: 'Tema 8: Despliegue en GitHub Pages',
-    subtitulo: 'Export web estático, ruta base y pipeline de GitHub Actions',
+    subtitulo: 'Ruta base, GitHub Pages con Actions y pipeline de despliegue',
     resumen:
-      'Publicar la app en internet no obliga a pasar por las tiendas: Expo exporta la versión web a HTML estático y GitHub Pages la sirve gratis en https://usuario.github.io/repo/. Lo importante son tres piezas: exportar con rutas estáticas, declarar la ruta base correcta y automatizar el despliegue con un workflow de GitHub Actions.',
+      'Publicar la app en internet no obliga a pasar por las tiendas: Expo genera la versión web estática, GitHub Pages la sirve gratis en https://usuario.github.io/<repo>/ y una pipeline de GitHub Actions la compila y publica en cada push a master. Solo hay que configurar la ruta base en app.json, activar Pages con origen "GitHub Actions" y añadir el workflow del proyecto; no hace falta compilar ni crear la carpeta dist en tu ordenador.',
     conceptosClave: [
       {
-        titulo: '1. Exportar la versión web con Expo',
+        titulo: '1. Configurar app.json: salida web estática y ruta base (baseUrl)',
         descripcion:
-          'web.output: "static" en app.json hace que "npx expo export --platform web" genere un HTML por cada ruta del proyecto dentro de dist/ (index.html, tema1/index.html...). Con "single" solo habría un index.html y con "server" harían falta un servidor y Node, algo que GitHub Pages no ofrece: Pages solo sirve archivos estáticos.',
+          'En app.json deja web.output: "static" y web.bundler: "metro" para que Expo genere un HTML por cada ruta. GitHub Pages publica los repositorios de proyecto en https://usuario.github.io/<repo>/, no en la raíz, así que declara experiments.baseUrl con el nombre de tu repositorio (en este proyecto "/react-native"): Expo prefijará los assets y las rutas con esa subcarpeta. Si renombras el repositorio, actualiza baseUrl o el sitio saldrá en blanco; si el repositorio es usuario.github.io o usas un dominio propio, déjalo vacío.',
       },
       {
-        titulo: '2. La ruta base (baseUrl) apunta a la subcarpeta del repositorio',
+        titulo: '2. Activar GitHub Pages con origen "GitHub Actions"',
         descripcion:
-          'GitHub Pages publica los repositorios de proyecto en https://usuario.github.io/<repo>/, no en la raíz. Con experiments.baseUrl: "/react-native" Expo prefija todas las URLs de assets y rutas con esa subcarpeta. Si el repositorio se llamase usuario.github.io, o si usas un dominio propio, este valor debe quedar vacío.',
+          'En el repositorio: Settings → Pages → Build and deployment → Source: "GitHub Actions". Esto autoriza al workflow a publicar con el GITHUB_TOKEN del propio repositorio (no hay que crear ramas gh-pages ni tokens manuales). Si se deja en "Deploy from a branch", el job deploy falla con "Get Pages site failed"; en organizaciones puede hacer falta permitirlo en la política de Actions.',
       },
       {
-        titulo: '3. Adaptar dist/ a lo que GitHub Pages espera',
+        titulo: '3. La pipeline de despliegue (como la de este proyecto)',
         descripcion:
-          'Expo exporta rutas planas como tema1/sample.html, pero GitHub Pages solo resuelve /tema1/sample si existe tema1/sample/index.html. El script scripts/preparar-github-pages.mjs duplica cada página en su carpeta, copia +not-found.html a 404.html y crea .nojekyll para que Jekyll no ignore la carpeta _expo (las carpetas que empiezan por guion bajo se descartan por defecto).',
+          'El archivo .github/workflows/deploy-pages.yml se dispara en cada push a master y a mano con workflow_dispatch. Necesita permisos contents: read, pages: write e id-token: write, y concurrency: group: pages para no solapar despliegues. El job build descarga el código, configura Node 22, instala dependencias con npm ci, ejecuta npm run build:web:pages (compila la web con Expo y adapta las rutas en la máquina de GitHub), prepara Pages con actions/configure-pages y sube el resultado como artefacto con actions/upload-pages-artifact. El job deploy espera al build y publica ese artefacto con actions/deploy-pages en el entorno github-pages. Tú solo haces push: la pipeline se encarga de todo y no tienes que generar dist/ en local.',
       },
       {
-        titulo: '4. Activar Pages con origen "GitHub Actions" en el repositorio',
+        titulo: '4. Comprobar el resultado y fallos típicos',
         descripcion:
-          'En el repositorio: Settings → Pages → Build and deployment → Source: "GitHub Actions". Esto es lo que autoriza al workflow a publicar con el GITHUB_TOKEN del repositorio. Si se deja en "Deploy from a branch", el job deploy-pages falla; y si el repositorio es de una organización, puede hacer falta permitirlo en la política de Actions.',
-      },
-      {
-        titulo: '5. La pipeline: dos jobs y tres permisos',
-        descripcion:
-          'El workflow .github/workflows/deploy-pages.yml se dispara en cada push a master y a mano con workflow_dispatch. Necesita permissions: pages: write (publicar), id-token: write (identidad OIDC que usa deploy-pages) y contents: read (leer el código). El job build exporta y sube el artefacto; el job deploy lo publica usando las acciones oficiales actions/upload-pages-artifact y actions/deploy-pages.',
-      },
-      {
-        titulo: '6. Comprobar el resultado y los fallos típicos',
-        descripcion:
-          'Cada push a master relanza la pipeline: se sigue en la pestaña Actions y la URL final aparece en el job deploy. Si la página sale en blanco, casi siempre es un baseUrl incorrecto; si solo fallan los enlaces directos o al recargar, faltan los archivos <ruta>/index.html del paso 3; y si el deploy se cae con "Get Pages site failed", falta activar Pages con origen GitHub Actions.',
+          'Cada push a master relanza la pipeline: se sigue en la pestaña Actions y la URL final aparece en el job deploy y en Settings → Pages. Si la página sale en blanco, casi siempre es un baseUrl incorrecto; si el deploy se cae con "Get Pages site failed", falta activar Pages con origen GitHub Actions; si el workflow no aparece en Actions, revisa que .github/workflows/deploy-pages.yml esté en la rama master; y si falla el job build, abre su log (por ejemplo, un package-lock.json sin subir rompe npm ci).',
       },
     ],
-    codigoDestacado: `name: Deploy a GitHub Pages
+    codigoDestacado: `// app.json
+{
+  "expo": {
+    "web": { "output": "static", "bundler": "metro" },
+    "experiments": { "baseUrl": "/react-native" }
+  }
+}
+
+# .github/workflows/deploy-pages.yml
+name: Deploy a GitHub Pages
 
 on:
   push:
@@ -622,6 +673,10 @@ permissions:
   pages: write              # publicar en Pages
   id-token: write           # identidad OIDC para deploy-pages
 
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -630,7 +685,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run build:web:pages           # expo export + retoques
+      - run: npm run build:web:pages           # compila y adapta el sitio en el runner
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist, include-hidden-files: true }

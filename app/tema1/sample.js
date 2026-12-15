@@ -244,28 +244,65 @@ export default function Tema1Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          4. El mismo código que acabas de usar
+          4. Sintaxis de referencia de todos los componentes
         </Text>
 
         <CajaCodigo
-          codigo={`const [nombre, setNombre] = useState('');
+          codigo={`import {
+  View, Text, Image, TextInput, Pressable,
+  ScrollView, FlatList, SectionList, StyleSheet,
+} from 'react-native';
 
-<TextInput
-  placeholder="Ej. Laura Martínez"
-  value={nombre}
-  onChangeText={(texto) => setNombre(texto)}
+const [nombre, setNombre] = useState('');
+
+// View: contenedor universal (Flexbox en columna por defecto)
+<View style={styles.contenedor}>
+  {/* Text: todo texto DEBE ir dentro de <Text> */}
+  <Text style={styles.titulo}>Hola, React Native</Text>
+
+  {/* Image: width y height obligatorios */}
+  <Image
+    source={require('./assets/icon.png')}
+    style={{ width: 64, height: 64 }}
+  />
+
+  {/* TextInput: onChangeText recibe el string directo */}
+  <TextInput
+    placeholder="Ej. Laura Martínez"
+    value={nombre}
+    onChangeText={(texto) => setNombre(texto)}
+  />
+
+  {/* Pressable: onPress y estilo según pressed */}
+  <Pressable
+    style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    onPress={() => confirmarAsistencia()}
+  >
+    <Text>Confirmar asistencia</Text>
+  </Pressable>
+</View>
+
+// ScrollView: pinta todos los hijos a la vez (contenido corto)
+<ScrollView contentContainerStyle={{ padding: 16 }}>
+  <Text>Formulario o detalle corto</Text>
+</ScrollView>
+
+// FlatList: virtualiza listas largas o dinámicas
+<FlatList
+  data={temas}
+  keyExtractor={(item) => item.id}
+  renderItem={({ item }) => <Text>{item.titulo}</Text>}
 />
 
-<Pressable
-  style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-  onPress={() => confirmarAsistencia()}
->
-  <Text>Confirmar asistencia</Text>
-</Pressable>
-
-<Image
-  source={require('./assets/icon.png')}
-  style={{ width: 64, height: 64 }}
+// SectionList: FlatList con cabeceras por categoría
+<SectionList
+  sections={[
+    { titulo: 'Teoría', data: ['Tema 1', 'Tema 2'] },
+    { titulo: 'Prácticas', data: ['Sample 1', 'Sample 2'] },
+  ]}
+  keyExtractor={(item) => item}
+  renderSectionHeader={({ section }) => <Text>{section.titulo}</Text>}
+  renderItem={({ item }) => <Text>{item}</Text>}
 />`}
         />
       </View>

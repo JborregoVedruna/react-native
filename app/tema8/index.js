@@ -11,7 +11,7 @@ import { obtenerTemaPorId } from '../../src/data/temario';
 
 /**
  * Datos completos del Tema 8 extraídos de `src/data/temario.js`
- * (despliegue de la app web en GitHub Pages con GitHub Actions).
+ * (baseUrl, activación de GitHub Pages con origen Actions y pipeline de despliegue).
  *
  * @type {object}
  */

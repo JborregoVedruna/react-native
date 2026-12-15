@@ -329,7 +329,7 @@ export default function Tema2Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          4. NativeWind: Tailwind CSS en React Native
+          OPTIONAL. NativeWind: Tailwind CSS en React Native
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>

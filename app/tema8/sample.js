@@ -2,8 +2,11 @@
  * @fileoverview Laboratorio interactivo del Tema 8 (`/tema8/sample`).
  *
  * No ejecuta ningún despliegue real (eso lo hace GitHub Actions): simula paso a
- * paso el proceso completo para que el alumno vea, en orden, qué archivo se toca
- * en cada paso, qué comando se ejecuta y qué se comprueba en GitHub.
+ * paso la configuración necesaria (app.json con baseUrl, activar Pages con
+ * origen GitHub Actions, añadir la pipeline y hacer push) para que el alumno vea
+ * qué archivo se toca en cada paso, qué hace el workflow y qué se comprueba en
+ * GitHub. No hay ningún paso de compilación manual ni carpeta dist local: la
+ * pipeline se encarga de compilar y publicar en la nube.
  */
 
 import { useState } from 'react';
@@ -22,8 +25,9 @@ import { useProgreso } from '../../src/context/ProgresoContext';
 const URL_DEL_SITIO = 'https://jborregovedruna.github.io/react-native/';
 
 /**
- * Pasos del despliegue, en el orden en que hay que hacerlos.
- * Cada paso indica qué archivo o pantalla se toca, qué se escribe en él y por qué.
+ * Pasos que hay que dejar configurados para que la pipeline de GitHub Actions
+ * publique la app. No incluye ningún trabajo manual de compilación ni carpeta
+ * dist: la pipeline del paso 3 se encarga de construir y subir el sitio.
  *
  * @type {Array<{
  *   titulo: string,
@@ -35,49 +39,26 @@ const URL_DEL_SITIO = 'https://jborregovedruna.github.io/react-native/';
  */
 const PASOS_DESPLIEGUE = [
   {
-    titulo: '1. Elegir el tipo de export web',
+    titulo: '1. Configurar app.json: salida web y baseUrl',
     archivo: 'app.json',
     detalle:
-      'Expo puede exportar la web de tres formas: "single" (un único index.html, es una SPA), "server" (necesita un servidor con Node) y "static" (un HTML por ruta). GitHub Pages solo sabe servir archivos, así que usamos "static".',
+      'Expo puede exportar la web como "single" (un único index.html), "server" (necesita un servidor con Node) o "static" (un HTML por ruta). GitHub Pages solo sirve archivos estáticos, así que usamos output: "static" con bundler: "metro". Además el sitio vive en https://usuario.github.io/<repo>/, no en la raíz: experiments.baseUrl debe coincidir con el nombre del repositorio (en este proyecto "/react-native") para prefijar assets y rutas. Si cambias el nombre del repositorio, actualiza baseUrl o la web saldrá en blanco.',
     codigo: `{
   "expo": {
     "web": {
       "output": "static",
       "bundler": "metro"
-    }
-  }
-}`,
-    comprobacion:
-      'Comprueba que npx expo export --platform web termina y crea la carpeta dist/.',
-  },
-  {
-    titulo: '2. Declarar la ruta base del repositorio',
-    archivo: 'app.json',
-    detalle:
-      'El sitio vive en https://usuario.github.io/<repo>/, no en la raíz del dominio. baseUrl hace que Expo prefije los assets y las rutas con esa subcarpeta. Si el nombre del repositorio cambia, este valor hay que actualizarlo.',
-    codigo: `{
-  "expo": {
+    },
     "experiments": {
       "baseUrl": "/react-native"
     }
   }
 }`,
     comprobacion:
-      'Abre dist/index.html y verifica que los <script src="..."> empiezan por /react-native/.',
+      'app.json contiene web.output: "static", bundler: "metro" y experiments.baseUrl con el nombre exacto de tu repositorio (por ejemplo "/react-native").',
   },
   {
-    titulo: '3. Adaptar dist/ a lo que Pages entiende',
-    archivo: 'scripts/preparar-github-pages.mjs',
-    detalle:
-      'Expo genera dist/tema1/sample.html, pero Pages solo responde en /tema1/sample si existe la carpeta tema1/sample/index.html. El script duplica cada página en su carpeta, copia +not-found.html a 404.html y crea .nojekyll para que no se ignore _expo.',
-    codigo: `// package.json
-"build:web": "expo export --platform web",
-"build:web:pages": "npm run build:web && node scripts/preparar-github-pages.mjs"`,
-    comprobacion:
-      'Tras ejecutarlo deben existir dist/tema1/sample/index.html, dist/404.html y dist/.nojekyll.',
-  },
-  {
-    titulo: '4. Activar Pages con origen "GitHub Actions"',
+    titulo: '2. Activar Pages con origen "GitHub Actions"',
     archivo: 'Settings → Pages del repositorio',
     detalle:
       'Sin este ajuste el job de despliegue falla con "Get Pages site failed". No hace falta rama gh-pages ni tokens: el workflow publica con el GITHUB_TOKEN del propio repositorio.',
@@ -89,11 +70,13 @@ const PASOS_DESPLIEGUE = [
       'La sección Pages debe mostrar "GitHub Actions" como origen (no "Deploy from a branch").',
   },
   {
-    titulo: '5. Añadir el workflow de despliegue',
+    titulo: '3. Añadir la pipeline de despliegue',
     archivo: '.github/workflows/deploy-pages.yml',
     detalle:
-      'Dos jobs: "build" instala dependencias, exporta la web y sube el artefacto; "deploy" lo publica. Los permisos pages: write e id-token: write son obligatorios, y concurrency evita dos despliegues simultáneos.',
-    codigo: `on:
+      'Es el mismo workflow que usa este proyecto. Se dispara en cada push a master o a mano (workflow_dispatch) y trabaja siempre en la nube de GitHub: no tienes que ejecutar el build ni crear dist/ en tu ordenador. El job build hace checkout, configura Node 22, ejecuta npm ci, compila y adapta la web con npm run build:web:pages, prepara Pages y sube el resultado como artefacto. El job deploy espera al build y publica el artefacto en el entorno github-pages. Los permisos contents: read, pages: write e id-token: write son obligatorios; concurrency evita dos despliegues simultáneos.',
+    codigo: `name: Deploy a GitHub Pages
+
+on:
   push:
     branches: [master]
   workflow_dispatch:
@@ -102,6 +85,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -123,13 +110,13 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5`,
     comprobacion:
-      'El archivo debe estar commiteado y en la rama master; si no, la pestaña Actions no muestra el workflow.',
+      'El workflow está commiteado en la rama master y en la pestaña Actions aparece "Deploy a GitHub Pages".',
   },
   {
-    titulo: '6. Hacer push y comprobar el resultado',
+    titulo: '4. Hacer push y comprobar el resultado',
     archivo: 'Pestaña Actions',
     detalle:
-      'Cada push a master relanza el despliegue. Cuando el job "deploy" termina en verde, el sitio ya está actualizado en la URL del repositorio; los enlaces directos a cada tema también funcionan.',
+      'Solo haces push a master: la pipeline instala dependencias, compila la web en la nube y publica el artefacto en la URL del repositorio. Cuando el job "deploy" termina en verde, el sitio ya está actualizado y los enlaces directos a cada tema también funcionan. No hace falta crear ninguna carpeta dist en local.',
     codigo: `git add .
 git commit -m "deploy"
 git push origin master
@@ -137,7 +124,7 @@ git push origin master
 # Después: pestaña Actions → "Deploy a GitHub Pages" → job deploy
 # URL final: https://jborregovedruna.github.io/react-native/`,
     comprobacion:
-      'Recarga con F5 una ruta interna (por ejemplo /tema1/sample): si carga sin 404, el paso 3 está bien hecho.',
+      'El job "deploy" termina en verde y la URL del entorno github-pages carga la app; recarga con F5 una ruta interna (por ejemplo /tema1/sample) y comprueba que no da 404.',
   },
 ];
 
@@ -155,16 +142,21 @@ const PROBLEMAS_FRECUENTES = [
   {
     sintoma: 'La portada va, pero /tema1/sample da 404 al recargar.',
     causa:
-      'Falta tema1/sample/index.html: no se ejecutó el script del paso 3.',
+      'El job build no generó las carpetas por ruta: revisa su log y confirma que npm run build:web:pages termina sin errores en la pipeline.',
   },
   {
     sintoma: 'El job deploy falla con "Get Pages site failed".',
-    causa: 'Pages no está activado con origen "GitHub Actions" (paso 4).',
+    causa: 'Pages no está activado con origen "GitHub Actions" (paso 2).',
   },
   {
     sintoma: 'El workflow no aparece en Actions.',
     causa:
       'El archivo no está en .github/workflows/ de la rama master, o el push no llegó al remoto.',
+  },
+  {
+    sintoma: 'El job build falla en npm ci.',
+    causa:
+      'package-lock.json no está subido o está desactualizado: ejecuta npm install y súbelo con el resto de cambios.',
   },
 ];
 
@@ -222,7 +214,7 @@ export default function Tema8Sample() {
   return (
     <PantallaEjemplo
       titulo="Despliegue paso a paso"
-      descripcion="Recorre los seis pasos del despliegue: qué archivo se edita, qué se comprueba y qué hace GitHub Actions por ti."
+      descripcion="Recorre los cuatro pasos del despliegue: qué archivo se edita, qué se comprueba y qué hace la pipeline de GitHub Actions por ti."
     >
       {/* ─────────────────────────────────────────────────────────────
           TARJETA 1: Barra de progreso del proceso

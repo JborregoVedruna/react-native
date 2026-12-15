@@ -3,7 +3,7 @@
  *
  * Simula el arranque de un proyecto Expo desde cero sin ejecutar nada real:
  * 1. Checklist con los 5 pasos iniciales (Node, crear proyecto, instalar,
- *    arrancar y abrir en Expo Go).
+ *    arrancar y abrir en Expo Go) más un paso OPTIONAL para el emulador Android.
  * 2. Detalle del paso seleccionado con su comando y cómo comprobarlo.
  * 3. Explorador de dependencias clave: qué instala cada grupo y en qué tema
  *    del temario se explica.
@@ -34,13 +34,14 @@ import { useProgreso } from '../../src/context/ProgresoContext';
 const PASOS_INICIO = [
   {
     id: 'node',
-    titulo: 'Comprobar Node.js y npm',
-    lugar: 'Terminal',
+    titulo: 'Comprobar Node.js y preparar VS Code',
+    lugar: 'Terminal y VS Code',
     comando: `node -v
 npm -v
-# Si no aparecen versiones, instala Node.js LTS desde nodejs.org`,
+# Si no aparecen versiones, instala Node.js LTS desde nodejs.org
+# En VS Code instala las extensiones React Native Tools y Expo Tools`,
     detalle:
-      'Expo se ejecuta con Node.js. La versión LTS incluye npm y npx, que son las herramientas con las que se descarga la CLI y se instalan las dependencias. No hace falta instalar Android Studio ni Xcode para empezar: basta un teléfono con Expo Go.',
+      'Expo se ejecuta con Node.js. La versión LTS incluye npm y npx, que son las herramientas con las que se descarga la CLI y se instalan las dependencias. Para el editor VS Code, instala las extensiones React Native Tools y Expo Tools (Expo Go es la app del móvil, no una extensión). No hace falta instalar Android Studio ni Xcode para empezar: basta un teléfono con Expo Go.',
     comprobacion:
       'Los dos comandos deben mostrar un número de versión (por ejemplo v22.x.x y 10.x.x) sin errores.',
   },
@@ -49,11 +50,17 @@ npm -v
     titulo: 'Crear el proyecto con create-expo-app',
     lugar: 'Terminal',
     comando: `npx create-expo-app@latest TemarioReactNative
-cd TemarioReactNative`,
+cd TemarioReactNative
+
+# Otras plantillas con --template:
+#   blank            -> JavaScript mínimo con App.js, sin navegación
+#   blank-typescript -> igual que blank, con TypeScript
+#   tabs             -> pestañas con Expo Router
+#   bare-minimum     -> incluye carpetas nativas android/ e ios/`,
     detalle:
-      'npx descarga y ejecuta la herramienta oficial de Expo sin instalarla de forma global. El comando crea la carpeta TemarioReactNative con la última versión del SDK de Expo, React Native, Expo Router, un icono de ejemplo y el archivo app.json ya configurado. cd entra en la carpeta para ejecutar el resto de comandos dentro.',
+      'npx descarga y ejecuta la herramienta oficial de Expo sin instalarla de forma global. Sin opciones se usa la plantilla default, que crea la carpeta TemarioReactNative con la última versión del SDK de Expo, React Native, Expo Router, TypeScript, un icono de ejemplo y app.json ya configurado. Si prefieres empezar de cero sin navegación, puedes pasar --template blank (por ejemplo: npx create-expo-app@latest MiApp --template blank); crear un proyecto con la plantilla en blanco es una buena forma de practicar los componentes nativos antes de añadir rutas. cd entra en la carpeta para ejecutar el resto de comandos dentro.',
     comprobacion:
-      'Dentro de la carpeta deben aparecer app/, assets/, app.json, package.json y node_modules/.',
+      'Dentro de la carpeta deben aparecer app/ (con blank, App.js), assets/, app.json, package.json y node_modules/.',
   },
   {
     id: 'instalar',
@@ -96,6 +103,24 @@ cd TemarioReactNative`,
       'Expo Go descarga el bundle JavaScript del servidor y lo ejecuta en tu teléfono. Al cambiar un archivo en tu editor, la pantalla del móvil se actualiza al instante sin volver a escanear. Cuando añadas código nativo propio, cambiarás Expo Go por un Development Build (se explica en el Tema 7).',
     comprobacion:
       'Ves la pantalla inicial de la app en el móvil. Prueba a modificar un texto en app/index.js y guarda: debe cambiar al instante.',
+  },
+  {
+    id: 'emulador-android',
+    titulo: 'OPTIONAL: Emulador de Android (AVD)',
+    lugar: 'Android Studio (opcional)',
+    comando: `# 1) Descarga e instala Android Studio desde developer.android.com/studio
+# 2) En el asistente deja marcados Android SDK, Android Emulator y
+#    Android SDK Command-line Tools
+# 3) More Actions -> Virtual Device Manager -> Create device
+#    Elige un perfil (ej. Pixel) y una imagen del sistema Android (API reciente)
+# 4) Arranca el emulador con el botón de play del Virtual Device Manager
+# 5) Con el emulador encendido:
+npx expo start
+#    Pulsa "a" para abrir la app en el emulador`,
+    detalle:
+      'Si no tienes un teléfono Android a mano, el emulador te permite probar la app en el ordenador. Android Studio incluye el gestor de dispositivos virtuales (AVD): descarga una imagen del sistema Android, crea un dispositivo virtual y arráncalo. Asegúrate de tener la virtualización activada en la BIOS/UEFI (WHPX en Windows, Hypervisor.framework en macOS, KVM en Linux). Con el emulador ya encendido, Expo instala Expo Go automáticamente en él al pulsar "a". Si tienes teléfono físico, este paso es opcional.',
+    comprobacion:
+      'El emulador muestra la pantalla inicial de la app y, al guardar un cambio en el editor, se actualiza con Fast Refresh igual que en un teléfono real.',
   },
 ];
 
