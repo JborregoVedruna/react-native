@@ -117,7 +117,7 @@ npx expo start
     titulo: 'Tema 1: Navegación con Expo Router',
     subtitulo: 'Rutas basadas en archivos, Stack, parámetros y _layout',
     resumen:
-      'En dispositivos móviles las pantallas se apilan una encima de otra (Stack) o se alternan con pestañas (Tabs). Expo Router funciona igual que Next.js: la estructura de archivos dentro de app/ define automáticamente todas tus URLs, y el archivo app/_layout.js envuelve todas las pantallas con la cabecera y los proveedores globales.',
+      'En dispositivos móviles las pantallas se apilan una encima de otra (Stack), se alternan con pestañas (Tabs) o se abren desde un menú lateral (Drawer). Expo Router funciona igual que Next.js: la estructura de archivos dentro de app/ define automáticamente todas tus URLs, y el archivo app/_layout.js envuelve todas las pantallas con la cabecera y los proveedores globales.',
     conceptosClave: [
       {
         titulo: '1. Enrutamiento basado en archivos (app/)',
@@ -130,12 +130,17 @@ npx expo start
           'app/_layout.js no es una pantalla ni tiene URL propia: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara el componente <Stack>, que apila las pantallas una encima de otra como una barra de cartas, dibuja la cabecera con el título y el botón de volver atrás y anima la transición al entrar y salir; como el _layout envuelve a todas las rutas, cada pantalla hereda ese marco sin repetir código. En este proyecto también monta los proveedores globales (tema claro/oscuro, caché de TanStack Query, gestos y áreas seguras). Aviso: el "navigator" o navegador del que habla la documentación no es el navegador web (Chrome, Safari), sino el componente que gestiona la navegación entre pantallas: Stack, Tabs o Drawer.',
       },
       {
-        titulo: '3. Navegación imperativa y declarativa',
+        titulo: '3. Stack, Tabs y Drawer: tres formas de navegar',
+        descripcion:
+          'Expo Router trae tres layouts listos para usar y se pueden combinar. Stack (pila): apila pantallas una encima de otra con animación y botón de volver atrás; es el patrón de lista → detalle. Tabs (pestañas): pinta una barra fija, normalmente abajo, con secciones hermanas (Inicio, Progreso, Ajustes) y cada pestaña conserva su propio historial; se declara en un _layout.js dentro de una carpeta entre paréntesis, por ejemplo app/(tabs)/_layout.js. Drawer (menú lateral): abre un panel deslizante desde un lado con la lista de secciones; necesita react-native-reanimated, react-native-worklets y react-native-gesture-handler, y se importa de "expo-router/drawer". Lo habitual es anidarlos: un Stack raíz que contiene las pestañas o el drawer. Este curso usa Stack porque cada tema es una pantalla que se abre sobre la anterior.',
+      },
+      {
+        titulo: '4. Navegación imperativa y declarativa',
         descripcion:
           'Puedes navegar con router.push("/ruta") desde cualquier evento onPress, volver con router.back(), o usar el componente <Link href="/ruta">. router.push también acepta un objeto { pathname, params } para enviar datos a la pantalla de destino.',
       },
       {
-        titulo: '4. Parámetros de ruta con useLocalSearchParams',
+        titulo: '5. Parámetros de ruta con useLocalSearchParams',
         descripcion:
           'La pantalla de destino lee los datos de la URL con useLocalSearchParams(), que devuelve strings (o arrays de strings). router.push({ pathname: "/tema1/detalle", params: { nombre: "Laura" } }) equivale a abrir /tema1/detalle?nombre=Laura. En el proyecto se demuestra en /tema1/sample y /tema1/detalle.',
       },

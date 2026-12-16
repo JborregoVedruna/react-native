@@ -149,7 +149,7 @@ Si tienes teléfono físico, este paso es completamente opcional.
 
 ## Tema 1: Navegación con Expo Router
 
-En móvil las pantallas se apilan una encima de otra (**Stack**) o se alternan con pestañas (**Tabs**). **Expo Router** funciona igual que Next.js: la estructura de archivos dentro de `app/` define automáticamente todas tus URLs.
+En móvil las pantallas se apilan una encima de otra (**Stack**), se alternan con pestañas (**Tabs**) o se abren desde un menú lateral (**Drawer**). **Expo Router** funciona igual que Next.js: la estructura de archivos dentro de `app/` define automáticamente todas tus URLs.
 
 ### 1. Enrutamiento basado en archivos (`app/`)
 
@@ -218,7 +218,50 @@ export default function RootLayout() {
 }
 ```
 
-### 3. Navegación imperativa y declarativa
+### 3. Stack, Tabs y Drawer: tres formas de navegar
+
+Expo Router no tiene una única forma de navegar: montas un **layout** (un *navigator*) y ese layout decide cómo se presentan las pantallas. Los tres que trae la librería son:
+
+| Layout | Aspecto en pantalla | Cuándo usarlo |
+| :--- | :--- | :--- |
+| **Stack** | Pila: una pantalla encima de otra, con cabecera, botón «Atrás» y animación al entrar y salir. | Flujo lista → detalle, formularios por pasos, cualquier pantalla que se «abre» sobre la anterior. **Es el que usa este curso.** |
+| **Tabs** | Barra fija (normalmente abajo) con 2–5 secciones hermanas; cada pestaña conserva su propio historial. | Secciones de primer nivel que el usuario cambia todo el rato: Inicio, Progreso, Ajustes. |
+| **Drawer** | Panel lateral que se desliza desde un borde; se abre con un gesto o con el botón de la cabecera. | Muchas secciones o apps con menú de hamburguesa; se usa menos en apps nuevas. |
+
+```jsx
+// app/(tabs)/_layout.js — los paréntesis agrupan sin añadir nada a la URL
+import { Tabs } from 'expo-router';
+
+export default function TabsLayout() {
+  return (
+    <Tabs screenOptions={{ tabBarActiveTintColor: '#2563eb' }}>
+      <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
+      <Tabs.Screen name="progreso" options={{ title: 'Progreso' }} />
+      <Tabs.Screen name="ajustes" options={{ title: 'Ajustes' }} />
+    </Tabs>
+  );
+}
+```
+
+```jsx
+// app/_layout.js — Drawer en lugar de Stack
+import { Drawer } from 'expo-router/drawer';
+
+export default function RootLayout() {
+  return (
+    <Drawer>
+      <Drawer.Screen name="index" options={{ title: 'Inicio' }} />
+      <Drawer.Screen name="progreso" options={{ title: 'Progreso' }} />
+    </Drawer>
+  );
+}
+```
+
+> `Drawer` se importa de `expo-router/drawer` (viene incluido en `expo-router` desde el SDK 56) y en Android/iOS necesita `react-native-reanimated`, `react-native-worklets` y `react-native-gesture-handler`.
+
+Lo normal es **combinarlos**: un `Stack` en el `_layout.js` raíz que contiene una pantalla `(tabs)` (con `headerShown: false`) y, dentro de la carpeta `(tabs)`, otro `_layout.js` con las pestañas. En este proyecto usamos solo un `Stack` porque cada tema es una pantalla que se abre sobre la anterior y se cierra con «Atrás»; las pestañas y el drawer se explican aquí para que sepas cuándo te conviene cada uno.
+
+### 4. Navegación imperativa y declarativa
 
 Puedes navegar con `router.push('/ruta')` desde cualquier evento `onPress`, volver con `router.back()`, o usar el componente `<Link href="/ruta">`:
 
@@ -235,7 +278,7 @@ router.back();
 </Link>
 ```
 
-### 4. Parámetros de ruta (`useLocalSearchParams`)
+### 5. Parámetros de ruta (`useLocalSearchParams`)
 
 Para leer los parámetros enviados a otra pantalla se usa `useLocalSearchParams()` (se demuestra en `/tema1/detalle`):
 
