@@ -1,8 +1,8 @@
 /**
  * @fileoverview Pantalla de teoría del Tema 2 (`/tema2`).
  *
- * Reutiliza `TemaTeoriaLayout` con la información de estilos, Flexbox y
- * NativeWind recogida en el Tema 2 del README.
+ * Reutiliza `TemaTeoriaLayout`, que pinta el resumen, los conceptos clave,
+ * la tabla comparativa Web vs. Nativo y el botón hacia el laboratorio.
  */
 
 import TemaTeoriaLayout from '../../src/components/TemaTeoriaLayout';
@@ -16,7 +16,7 @@ import { obtenerTemaPorId } from '../../src/data/temario';
 const TEMA = obtenerTemaPorId('tema2');
 
 /**
- * Ruta `/tema2`: muestra los apuntes teóricos de estilos, Flexbox y NativeWind.
+ * Ruta `/tema2`: muestra los apuntes teóricos de los componentes nativos.
  *
  * @returns {JSX.Element} Pantalla de teoría del Tema 2.
  */

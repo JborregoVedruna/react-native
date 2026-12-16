@@ -21,9 +21,9 @@ A lo largo de estos apuntes construiremos una aplicación con navegación basada
 | Tema | Ruta teoría | Laboratorio | Contenido principal |
 | :--- | :--- | :--- | :--- |
 | Tema 0 | `/tema0` | `/tema0/sample` | Crear el proyecto e instalar dependencias clave |
-| Tema 1 | `/tema1` | `/tema1/sample` | Componentes nativos (Web vs. Nativo) |
-| Tema 2 | `/tema2` | `/tema2/sample` | Estilos, Flexbox y NativeWind |
-| Tema 3 | `/tema3` | `/tema3/sample` | Navegación con Expo Router |
+| Tema 1 | `/tema1` | `/tema1/sample` | Navegación con Expo Router |
+| Tema 2 | `/tema2` | `/tema2/sample` | Componentes nativos (Web vs. Nativo) |
+| Tema 3 | `/tema3` | `/tema3/sample` | Estilos, Flexbox y NativeWind |
 | Tema 4 | `/tema4` | `/tema4/sample` | Persistencia local (`AsyncStorage`, `SecureStore` y `useContext`) |
 | Tema 5 | `/tema5` | `/tema5/sample` | TanStack Query (React Query) |
 | Tema 6 | `/tema6` | `/tema6/sample` | Área segura, teclado y ciclo de vida (`AppState`) |
@@ -98,37 +98,38 @@ Aparece un código QR. En Android lo escaneas desde la app **Expo Go**; en iPhon
 * `w`: abrir la versión web en el navegador.
 * `r`: recargar la app.
 
-### 5. Estructura de un proyecto Expo Router
+### 5. Estructura del proyecto: `app/` y `src/`
 
 ```text
 TemarioReactNative/
-├── app/                  # Rutas de Expo Router (cada archivo = una URL)
-│   ├── _layout.js        # Envoltorio de todas las rutas: Stack
+├── app/                  # Solo pantallas: cada archivo es una ruta
 │   └── index.js          # Ruta "/" (pantalla inicial)
+├── src/                  # La añadimos nosotros: código que no es una ruta
+│   ├── components/       # Componentes reutilizables (botones, tarjetas...)
+│   ├── context/          # Estado global con Context
+│   └── data/             # Datos estáticos (el temario)
 ├── assets/               # Icono, splash e imágenes
 ├── app.json              # Nombre, icono, orientación, web...
 ├── package.json          # Scripts y dependencias
 └── node_modules/         # Librerías instaladas
 ```
 
-La carpeta `app/` define las rutas: cada archivo es una URL. `app/index.js` es la ruta `/`, `app/tema1/index.js` es `/tema1` y `app/tema1/sample.js` es `/tema1/sample`.
+`app/` solo contiene pantallas: cada archivo se convierte en una ruta (`app/index.js` es la raíz). Todo lo que **no** es una pantalla —componentes reutilizables, hooks, contextos, datos y utilidades— va en `src/`, fuera de `app/`, para que Expo Router no lo trate como una URL. `create-expo-app` no genera `src/`: la creamos nosotros para organizar el código.
 
-`app/_layout.js` **no es una pantalla ni tiene URL propia**: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara `<Stack>`, el componente de Expo Router que **apila las pantallas como una barra de cartas**: dibuja la cabecera con el título y el botón «Atrás», anima la transición al entrar y salir y hace que todas las pantallas compartan ese mismo marco sin repetir código. En ese archivo también se montan los proveedores globales (tema claro/oscuro, caché de la API, gestos).
+`assets/` guarda iconos e imágenes, `app.json` concentra la configuración de la app (nombre, slug, icono, orientación, web...), `package.json` lista scripts y dependencias y `node_modules/` contiene las librerías instaladas. Las carpetas `ios/` y `android/` no existen hasta que generas un build nativo (compilación continua); nunca se crean ni editan a mano.
 
-> ⚠️ Cuando la documentación de React Navigation habla de un *navigator* («navegador»), **no se refiere al navegador web** (Chrome, Safari), sino al componente que gestiona la navegación entre pantallas: el `Stack`, las `Tabs` o el `Drawer`.
-
-Las carpetas `ios/` y `android/` no existen hasta que generas un build nativo (compilación continua); nunca se crean ni editan a mano.
+> Cómo se enlazan las rutas y qué papel juega `app/_layout.js` se explica en el **Tema 1**.
 
 ### 6. Dependencias clave del temario
 
 | Grupo | Paquetes | Se explica en |
 | :--- | :--- | :--- |
-| Navegación y área segura | `expo-router`, `react-native-screens`, `react-native-safe-area-context`, `expo-linking`, `expo-constants`, `expo-status-bar` | Temas 3 y 6 |
+| Navegación y área segura | `expo-router`, `react-native-screens`, `react-native-safe-area-context`, `expo-linking`, `expo-constants`, `expo-status-bar` | Temas 1 y 6 |
 | Almacenamiento local | `@react-native-async-storage/async-storage` | Tema 4 |
 | Almacenamiento seguro | `expo-secure-store` | Tema 4 |
 | Datos de API | `@tanstack/react-query` | Tema 5 |
 | Animaciones y gestos | `react-native-reanimated`, `react-native-worklets`, `react-native-gesture-handler` | Tema 9 |
-| Estilos con Tailwind (opcional) | `nativewind`, `tailwindcss` | Tema 2 |
+| Estilos con Tailwind (opcional) | `nativewind`, `tailwindcss` | Tema 3 |
 | Web | `react-dom`, `react-native-web`, `@expo/metro-runtime` | Tema 8 |
 
 ### OPTIONAL: Emulador de Android con Android Studio (AVD)
@@ -146,7 +147,109 @@ Si tienes teléfono físico, este paso es completamente opcional.
 
 ---
 
-## Tema 1: Componentes Nativos (Traducción mental Web vs. Nativo)
+## Tema 1: Navegación con Expo Router
+
+En móvil las pantallas se apilan una encima de otra (**Stack**) o se alternan con pestañas (**Tabs**). **Expo Router** funciona igual que Next.js: la estructura de archivos dentro de `app/` define automáticamente todas tus URLs.
+
+### 1. Enrutamiento basado en archivos (`app/`)
+
+```text
+app/
+ ├── _layout.js          <-- Envoltorio de rutas: declara el Stack (cabecera y botón "Atrás")
+ ├── index.js            <-- Ruta: "/" (Bienvenida + Índice de temas)
+ └── tema1/
+      ├── index.js       <-- Ruta: "/tema1" (Teoría del Tema 1)
+      ├── sample.js      <-- Ruta: "/tema1/sample" (Laboratorio del Tema 1)
+      └── detalle.js     <-- Ruta: "/tema1/detalle" (Pantalla con parámetros)
+```
+
+Cada archivo dentro de `app/` es una URL: `app/index.js` corresponde a `/`, `app/tema1/index.js` a `/tema1` y `app/tema1/sample.js` a `/tema1/sample`. Los segmentos dinámicos van entre corchetes (`app/alumno/[id].js` responde a `/alumno/123`) y no hay que registrar rutas a mano: crear el archivo es crear la ruta.
+
+### 2. Configuración global en `_layout.js`
+
+`app/_layout.js` **no es una pantalla ni tiene URL propia**: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara `<Stack>`, el componente de Expo Router que **apila las pantallas como una barra de cartas**: dibuja la cabecera con el título y el botón «Atrás», anima la transición al entrar y salir y hace que todas las pantallas compartan ese marco sin repetir código. En nuestro proyecto también monta los proveedores globales (tema claro/oscuro, caché de TanStack Query, gestos y áreas seguras; ver Temas 4, 5, 6 y 9):
+
+> ⚠️ Cuando la documentación de React Navigation habla de un *navigator* («navegador»), **no se refiere al navegador web** (Chrome, Safari), sino al componente que gestiona la navegación entre pantallas: el `Stack`, las `Tabs` o el `Drawer`.
+
+```jsx
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ProgresoProvider, useProgreso } from '../src/context/ProgresoContext';
+
+const clienteConsultas = new QueryClient();
+
+function StackNavegacion() {
+  const { colores } = useProgreso();
+  return (
+    <>
+      <StatusBar style="light" backgroundColor={colores.headerFondo} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colores.headerFondo },
+          headerTintColor: colores.headerTexto,
+          headerTitleStyle: { fontWeight: 'bold' },
+          contentStyle: { backgroundColor: colores.fondo },
+        }}
+      >
+        <Stack.Screen name="index" options={{ title: 'Asignatura React Native' }} />
+        <Stack.Screen name="tema1/index" options={{ title: 'Tema 1: Expo Router' }} />
+        <Stack.Screen name="tema1/sample" options={{ title: 'Ejemplo Práctico T1' }} />
+        {/* ...tema0 a tema9... */}
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={clienteConsultas}>
+        <SafeAreaProvider>
+          <ProgresoProvider>
+            <StackNavegacion />
+          </ProgresoProvider>
+        </SafeAreaProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
+  );
+}
+```
+
+### 3. Navegación imperativa y declarativa
+
+Puedes navegar con `router.push('/ruta')` desde cualquier evento `onPress`, volver con `router.back()`, o usar el componente `<Link href="/ruta">`:
+
+```jsx
+import { router, Link } from 'expo-router';
+
+// Navegación programática
+router.push('/tema1/sample');
+router.back();
+
+// Navegación declarativa
+<Link href="/tema1/detalle" asChild>
+  <Pressable><Text>Ir al detalle</Text></Pressable>
+</Link>
+```
+
+### 4. Parámetros de ruta (`useLocalSearchParams`)
+
+Para leer los parámetros enviados a otra pantalla se usa `useLocalSearchParams()` (se demuestra en `/tema1/detalle`):
+
+```jsx
+import { useLocalSearchParams } from 'expo-router';
+
+const { nombre, origen } = useLocalSearchParams();
+```
+
+> **Laboratorio:** en `/tema1/sample` se prueban las tres formas de navegar (`router.push` con parámetros, `<Link>` y `router.back()`) y el botón lleva a `/tema1/detalle`, que muestra los parámetros recibidos.
+
+---
+
+## Tema 2: Componentes Nativos (Traducción mental Web vs. Nativo)
 
 En React Native **no existe HTML ni CSS**. Importas componentes de `'react-native'` que se compilan a vistas nativas reales (`UIView` en iOS y `android.view` en Android).
 
@@ -161,26 +264,26 @@ En React Native **no existe HTML ni CSS**. Importas componentes de `'react-nativ
 | `.map()` para listas | `<FlatList>` | Virtualiza: solo crea los elementos visibles en pantalla para ahorrar memoria RAM. |
 | Listas agrupadas por `<h2>` | `<SectionList>` | Un `FlatList` con cabeceras de sección: `sections={[{ title, data }]}` y `renderSectionHeader`. El antiguo `ListView` está obsoleto. |
 
-> **Punto 5 del Tema 1 (listas y mejores casos de uso):**
+> **Punto 5 del Tema 2 (listas y mejores casos de uso):**
 > * **`ScrollView`:** pinta todos sus hijos de golpe, así que úsalo solo con contenido corto o poco dinámico (formularios, una pantalla de ajustes, el detalle de un elemento).
 > * **`FlatList`:** virtualiza y solo monta los elementos visibles; es la mejor opción para listas largas o dinámicas de elementos del mismo tipo (feeds, contactos, mensajes, resultados de búsqueda) con `keyExtractor` y `renderItem`.
 > * **`SectionList`:** un `FlatList` con cabeceras de sección; úsalo cuando los elementos se agrupan por categorías (temario por temas, agenda por días, ajustes agrupados) con `sections={[{ titulo, data: [...] }]}` y `renderSectionHeader`.
-> * **Regla práctica:** evita anidar una `FlatList` dentro de un `ScrollView` en la misma dirección. Los tres se ven en vivo en `/tema1/sample`.
+> * **Regla práctica:** evita anidar una `FlatList` dentro de un `ScrollView` en la misma dirección. Los tres se ven en vivo en `/tema2/sample`.
 
-### Ejemplo Práctico: Pantalla `/tema1/sample` (`app/tema1/sample.js`)
+### Ejemplo Práctico: Pantalla `/tema2/sample` (`app/tema2/sample.js`)
 
 ```jsx
 import { useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 
-export default function Tema1Sample() {
+export default function Tema2Sample() {
   const [nombreAlumno, setNombreAlumno] = useState('');
   const [asistenciaConfirmada, setAsistenciaConfirmada] = useState(false);
 
   return (
     <View style={styles.container}>
       {/* Todo texto va envuelto en <Text> */}
-      <Text style={styles.titulo}>Laboratorio Tema 1</Text>
+      <Text style={styles.titulo}>Laboratorio Tema 2</Text>
 
       <Text style={styles.saludo}>
         {asistenciaConfirmada
@@ -270,7 +373,7 @@ import {
 // SectionList: FlatList con cabeceras por categoría
 <SectionList
   sections={[
-    { title: 'Teoría', data: ['Tema 1', 'Tema 2'] },
+    { title: 'Teoría', data: ['Tema 2', 'Tema 3'] },
     { title: 'Prácticas', data: ['Sample 1', 'Sample 2'] },
   ]}
   keyExtractor={(item) => item}
@@ -283,7 +386,7 @@ También se muestra `<SectionList>` con secciones de teoría y prácticas, y `<I
 
 ---
 
-## Tema 2: Estilos y Flexbox en Móvil (y NativeWind)
+## Tema 3: Estilos y Flexbox en Móvil (y NativeWind)
 
 Los estilos se escriben como objetos de JavaScript mediante `StyleSheet.create()`. Aunque Flexbox funciona igual que en la web, hay tres diferencias fundamentales al diseñar pantallas móviles:
 
@@ -305,7 +408,7 @@ const styles = StyleSheet.create({
 });
 ```
 
-> **Laboratorio:** en `/tema2/sample` puedes cambiar en caliente `flexDirection`, `justifyContent` y `alignItems` sobre tres cajas reales, comprobar que los estilos no se heredan y comparar StyleSheet con NativeWind.
+> **Laboratorio:** en `/tema3/sample` puedes cambiar en caliente `flexDirection`, `justifyContent` y `alignItems` sobre tres cajas reales, comprobar que los estilos no se heredan y comparar StyleSheet con NativeWind.
 
 ### OPTIONAL: NativeWind: Tailwind CSS en React Native
 
@@ -335,104 +438,6 @@ NativeWind también requiere como peer dependencies `react-native-reanimated` y 
 
 ---
 
-## Tema 3: Navegación con Expo Router
-
-En móvil las pantallas se apilan una encima de otra (**Stack**) o se alternan con pestañas (**Tabs**). **Expo Router** funciona igual que Next.js: la estructura de archivos dentro de `app/` define automáticamente todas tus URLs.
-
-### 1. Enrutamiento basado en archivos (`app/`)
-
-```text
-app/
- ├── _layout.js          <-- Envoltorio de rutas: declara el Stack (cabecera y botón "Atrás")
- ├── index.js            <-- Ruta: "/" (Bienvenida + Índice de temas)
- └── tema1/
-      ├── index.js       <-- Ruta: "/tema1" (Teoría del Tema 1)
-      ├── sample.js      <-- Ruta: "/tema1/sample" (Laboratorio del Tema 1)
-      └── detalle.js     <-- Ruta: "/tema1/detalle" (Pantalla con parámetros)
-```
-
-El archivo `app/index.js` corresponde a `/`. Un archivo `app/tema1/index.js` responde a `/tema1` y `app/tema1/sample.js` a `/tema1/sample`.
-
-### 2. Configuración global en `_layout.js`
-
-`app/_layout.js` no es una pantalla: es el envoltorio que rodea a todas las rutas. El componente `<Stack>` que se declara dentro crea la pila de pantallas y define la barra superior común, los colores de cabecera y el botón nativo de volver atrás. Como el `_layout` envuelve a todas las rutas, cada pantalla hereda esa cabecera sin repetir código. En nuestro proyecto también envuelve la app con los proveedores globales (ver Temas 5, 6 y 9):
-
-```jsx
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ProgresoProvider, useProgreso } from '../src/context/ProgresoContext';
-
-const clienteConsultas = new QueryClient();
-
-function StackNavegacion() {
-  const { colores } = useProgreso();
-  return (
-    <>
-      <StatusBar style="light" backgroundColor={colores.headerFondo} />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colores.headerFondo },
-          headerTintColor: colores.headerTexto,
-          headerTitleStyle: { fontWeight: 'bold' },
-          contentStyle: { backgroundColor: colores.fondo },
-        }}
-      >
-        <Stack.Screen name="index" options={{ title: 'Asignatura React Native' }} />
-        <Stack.Screen name="tema1/index" options={{ title: 'Tema 1: Componentes Nativos' }} />
-        <Stack.Screen name="tema1/sample" options={{ title: 'Ejemplo Práctico T1' }} />
-        {/* ...tema0 a tema9... */}
-      </Stack>
-    </>
-  );
-}
-
-export default function RootLayout() {
-  return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={clienteConsultas}>
-        <SafeAreaProvider>
-          <ProgresoProvider>
-            <StackNavegacion />
-          </ProgresoProvider>
-        </SafeAreaProvider>
-      </QueryClientProvider>
-    </GestureHandlerRootView>
-  );
-}
-```
-
-### 3. Navegación imperativa y declarativa
-
-Puedes navegar con `router.push('/ruta')` desde cualquier evento `onPress`, volver con `router.back()`, o usar el componente `<Link href="/ruta">`:
-
-```jsx
-import { router, Link } from 'expo-router';
-
-// Navegación programática
-router.push('/tema1/sample');
-router.back();
-
-// Navegación declarativa
-<Link href="/tema1" asChild>
-  <Pressable><Text>Ir al Tema 1</Text></Pressable>
-</Link>
-```
-
-Para leer los parámetros enviados a otra pantalla se usa `useLocalSearchParams()` (se demuestra en `/tema3/detalle`):
-
-```jsx
-import { useLocalSearchParams } from 'expo-router';
-
-const { nombre, origen } = useLocalSearchParams();
-```
-
-> **Laboratorio:** en `/tema3/sample` se prueban las tres formas de navegar (`router.push` con parámetros, `<Link>` y `router.back()`) y el botón lleva a `/tema3/detalle`, que muestra los parámetros recibidos.
-
----
-
 ## Tema 4: Persistencia Local (`AsyncStorage`, `SecureStore` y `useContext`)
 
 En móvil no existe `window.localStorage`. Para guardar datos simples que sobrevivan al cierre de la app usamos **AsyncStorage**, un almacén clave-valor asíncrono del dispositivo. Para datos sensibles (tokens JWT, contraseñas, claves API) usamos **expo-secure-store**, que los cifra en el Keychain de iOS y el Keystore de Android. Lo combinamos con `useContext` y `useState` para compartir el progreso del curso y la preferencia de tema claro/oscuro entre todas las pantallas y persistir cada cambio.
@@ -453,7 +458,7 @@ const valor = await AsyncStorage.getItem('@tema4_apunte_demo');
 
 // Guardar (siempre strings)
 await AsyncStorage.setItem('@tema4_apunte_demo', 'Mi apunte');
-await AsyncStorage.setItem('@progreso', JSON.stringify({ tema1: true }));
+await AsyncStorage.setItem('@progreso', JSON.stringify({ tema2: true }));
 
 // Borrar
 await AsyncStorage.removeItem('@tema4_apunte_demo');
@@ -946,12 +951,12 @@ jobs:
 
 1. Pestaña **Actions** → workflow *"Deploy a GitHub Pages"* → el job `deploy` debe terminar en verde.
 2. Abre `https://usuario.github.io/<repo>/` y navega por los temas.
-3. Recarga con F5 en una ruta interna (`/tema3/detalle`): si carga, la pipeline ha generado bien las rutas.
+3. Recarga con F5 en una ruta interna (`/tema1/detalle`): si carga, la pipeline ha generado bien las rutas.
 
 | Síntoma | Causa habitual |
 | :--- | :--- |
 | Página en blanco | `baseUrl` no coincide con el nombre del repositorio. |
-| La portada va, pero `/tema1/sample` da 404 al recargar | El job `build` no generó las carpetas por ruta: revisa su log y que `npm run build:web:pages` termine sin errores. |
+| La portada va, pero `/tema2/sample` da 404 al recargar | El job `build` no generó las carpetas por ruta: revisa su log y que `npm run build:web:pages` termine sin errores. |
 | El job `deploy` falla con *"Get Pages site failed"* | Pages no está activado con origen "GitHub Actions". |
 | El workflow no aparece en *Actions* | El archivo no está en `.github/workflows/` de la rama `master`. |
 | El job `build` falla en `npm ci` | `package-lock.json` no está subido o está desactualizado. |

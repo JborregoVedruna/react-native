@@ -75,38 +75,38 @@ function StackNavegacion() {
           options={{ title: 'Ejemplo Práctico T0' }}
         />
 
-        {/* Tema 1: Componentes Nativos */}
+        {/* Tema 1: Navegación con Expo Router */}
         <Stack.Screen
           name="tema1/index"
-          options={{ title: 'Tema 1: Componentes Nativos' }}
+          options={{ title: 'Tema 1: Expo Router' }}
         />
         <Stack.Screen
           name="tema1/sample"
           options={{ title: 'Ejemplo Práctico T1' }}
         />
+        <Stack.Screen
+          name="tema1/detalle"
+          options={{ title: 'Detalle con parámetros' }}
+        />
 
-        {/* Tema 2: Estilos, Flexbox y NativeWind */}
+        {/* Tema 2: Componentes Nativos */}
         <Stack.Screen
           name="tema2/index"
-          options={{ title: 'Tema 2: Estilos y Flexbox' }}
+          options={{ title: 'Tema 2: Componentes Nativos' }}
         />
         <Stack.Screen
           name="tema2/sample"
           options={{ title: 'Ejemplo Práctico T2' }}
         />
 
-        {/* Tema 3: Navegación con Expo Router */}
+        {/* Tema 3: Estilos, Flexbox y NativeWind */}
         <Stack.Screen
           name="tema3/index"
-          options={{ title: 'Tema 3: Expo Router' }}
+          options={{ title: 'Tema 3: Estilos y Flexbox' }}
         />
         <Stack.Screen
           name="tema3/sample"
           options={{ title: 'Ejemplo Práctico T3' }}
-        />
-        <Stack.Screen
-          name="tema3/detalle"
-          options={{ title: 'Detalle con parámetros' }}
         />
 
         {/* Tema 4: Persistencia local (AsyncStorage, SecureStore y useContext) */}

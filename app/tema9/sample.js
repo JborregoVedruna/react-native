@@ -47,7 +47,7 @@ import { useProgreso } from '../../src/context/ProgresoContext';
  */
 const NOTICIAS_INICIALES = [
   { id: '1', texto: 'Se ha publicado el Tema 9 del temario.' },
-  { id: '2', texto: 'El laboratorio del Tema 1 ya incluye SectionList.' },
+  { id: '2', texto: 'El laboratorio del Tema 2 ya incluye SectionList.' },
 ];
 
 /**

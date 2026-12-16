@@ -1,207 +1,106 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 2 (`/tema2/sample`).
  *
- * Permite cambiar en caliente `flexDirection`, `justifyContent` y `alignItems`
- * y ver el resultado sobre tres cajas reales. También muestra el código
- * equivalente de `StyleSheet.create`, la ausencia de herencia de estilos y una
- * comparación interactiva entre StyleSheet y las clases de NativeWind.
+ * Traduce a código real la teoría del Tema 2 del README:
+ * - `<View>` como contenedor universal.
+ * - `<Text>` obligatorio para cualquier cadena de texto.
+ * - `<TextInput>` con `onChangeText` (entrega el string directo).
+ * - `<Pressable>` con `onPress` y feedback visual usando `pressed`.
+ * - `<Image>` con `width` y `height` obligatorios.
  */
 
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  Image,
+  SectionList,
+  StyleSheet,
+} from 'react-native';
 import PantallaEjemplo from '../../src/components/PantallaEjemplo';
 import CajaCodigo from '../../src/components/CajaCodigo';
 import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
 
 /**
- * Opciones posibles para la dirección del eje principal.
- * @type {Array<{ valor: 'column' | 'row', etiqueta: string }>}
+ * Secciones de ejemplo para la demostración de `<SectionList>`.
+ * Cada sección tiene un título (`titulo`) y su lista de elementos (`data`).
+ *
+ * @type {Array<{ titulo: string, data: string[] }>}
  */
-const OPCIONES_DIRECCION = [
-  { valor: 'column', etiqueta: 'column' },
-  { valor: 'row', etiqueta: 'row' },
+const SECCIONES_LISTA = [
+  {
+    titulo: 'Teoría',
+    data: ['Tema 2: Componentes Nativos', 'Tema 3: Estilos y Flexbox'],
+  },
+  {
+    titulo: 'Prácticas',
+    data: ['Lab 1: pasar lista', 'Lab 2: estilos en vivo'],
+  },
 ];
 
 /**
- * Opciones posibles para el reparto del eje principal.
- * @type {Array<{ valor: string, etiqueta: string }>}
- */
-const OPCIONES_JUSTIFICADO = [
-  { valor: 'flex-start', etiqueta: 'flex-start' },
-  { valor: 'center', etiqueta: 'center' },
-  { valor: 'space-between', etiqueta: 'space-between' },
-  { valor: 'space-around', etiqueta: 'space-around' },
-];
-
-/**
- * Opciones posibles para la alineación del eje transversal.
- * @type {Array<{ valor: string, etiqueta: string }>}
- */
-const OPCIONES_ALINEACION = [
-  { valor: 'stretch', etiqueta: 'stretch' },
-  { valor: 'flex-start', etiqueta: 'flex-start' },
-  { valor: 'center', etiqueta: 'center' },
-  { valor: 'flex-end', etiqueta: 'flex-end' },
-];
-
-/**
- * Código del mismo componente escrito con StyleSheet.create.
- * Se muestra como primera opción de la tarjeta comparativa de NativeWind.
- *
- * @type {string}
- */
-const CODIGO_TARJETA_STYLESHEET = `import { View, Text, StyleSheet } from 'react-native';
-
-export default function Fila() {
-  return (
-    <View style={styles.fila}>
-      <Text style={styles.titulo}>Hola</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  fila: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 8 },
-  titulo: { fontSize: 18, fontWeight: 'bold', color: '#0f172a' },
-});`;
-
-/**
- * El mismo componente escrito con NativeWind usando clases de Tailwind.
- * NativeWind traduce cada className a estilos nativos en tiempo de compilación.
- *
- * @type {string}
- */
-const CODIGO_TARJETA_NATIVEWIND = `import { View, Text } from 'react-native';
-
-// Se importa './global.css' una sola vez en app/_layout.js
-export default function Fila() {
-  return (
-    <View className="flex-row items-center p-4 gap-2">
-      <Text className="text-lg font-bold text-slate-900">Hola</Text>
-    </View>
-  );
-}
-
-// Instalación y configuración resumida:
-// npx expo install nativewind tailwindcss
-// tailwind.config.js -> presets: [require('nativewind/preset')], content: ['./app/**/*.{js,jsx}', './src/**/*.{js,jsx}']
-// global.css        -> @tailwind base; @tailwind components; @tailwind utilities;
-// metro.config.js   -> withNativeWind(config, { input: './global.css' })`;
-
-/**
- * Fila de "chips" presionables para elegir un valor de estilo Flexbox.
- *
- * @param {object} props - Propiedades del componente.
- * @param {string} props.etiqueta - Nombre de la propiedad (por ejemplo, `flexDirection`).
- * @param {Array<{ valor: string, etiqueta: string }>} props.opciones - Valores disponibles.
- * @param {string} props.valorActual - Opción seleccionada en este momento.
- * @param {(valor: string) => void} props.alSeleccionar - Callback al pulsar una opción.
- * @param {ReturnType<typeof useProgreso>['colores']} props.colores - Paleta activa.
- * @returns {JSX.Element} Selector horizontal de opciones.
- */
-function SelectorOpciones({
-  etiqueta,
-  opciones,
-  valorActual,
-  alSeleccionar,
-  colores,
-}) {
-  return (
-    <View style={styles.selector}>
-      <Text style={[styles.selectorEtiqueta, { color: colores.textoSecundario }]}>
-        {etiqueta}
-      </Text>
-
-      {/* Envolvemos las opciones para que bajen de línea si no caben en pantallas estrechas. */}
-      <View style={styles.opcionesFila}>
-        {opciones.map((opcion) => {
-          const activa = opcion.valor === valorActual;
-
-          return (
-            <Pressable
-              key={opcion.valor}
-              accessibilityRole="button"
-              accessibilityState={{ selected: activa }}
-              onPress={() => alSeleccionar(opcion.valor)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: activa
-                    ? colores.primario
-                    : colores.superficie,
-                  borderColor: activa ? colores.primario : colores.borde,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipTexto,
-                  {
-                    color: activa ? '#ffffff' : colores.textoSecundario,
-                  },
-                ]}
-              >
-                {opcion.etiqueta}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-/**
- * Ruta `/tema2/sample`: laboratorio visual de Flexbox.
+ * Ruta `/tema2/sample`: laboratorio tipo "pasar lista" para probar los
+ * componentes nativos básicos en vivo.
  *
  * @returns {JSX.Element} Pantalla interactiva del Tema 2.
  */
 export default function Tema2Sample() {
-  // Paso 1: Paleta global para respetar el modo claro/oscuro.
+  // Paso 1: Leer la paleta global para respetar el modo claro/oscuro.
   const { colores } = useProgreso();
 
-  // Paso 2: Estado de las tres propiedades Flexbox que vamos a experimentar.
-  //          Los valores iniciales coinciden con los que trae React Native por defecto.
-  const [direccion, setDireccion] = useState('column');
-  const [justificado, setJustificado] = useState('flex-start');
-  const [alineacion, setAlineacion] = useState('stretch');
+  // Paso 2: Estado del nombre escrito en el `<TextInput>`.
+  const [nombreAlumno, setNombreAlumno] = useState('');
 
-  // Paso 2b: Indica si la tarjeta de NativeWind muestra el código con className
-  //           (true) o el equivalente con StyleSheet (false).
-  const [usarNativeWind, setUsarNativeWind] = useState(false);
+  // Paso 3: Estado que indica si el alumno ya confirmó su asistencia.
+  const [asistenciaConfirmada, setAsistenciaConfirmada] = useState(false);
+
+  // Paso 4: Contador de pulsaciones para demostrar que `onPress` se ejecuta en cada toque.
+  const [toques, setToques] = useState(0);
 
   /**
-   * Devuelve todos los controles a los valores por defecto de React Native.
+   * Maneja cada cambio del `<TextInput>`.
+   * En React Native `onChangeText` entrega directamente el string, sin `e.target.value`.
+   *
+   * @param {string} texto - Texto actual completo del input.
+   * @returns {void}
+   */
+  function manejarCambioNombre(texto) {
+    setNombreAlumno(texto);
+    // Si el alumno edita su nombre, la asistencia vuelve a quedar pendiente.
+    setAsistenciaConfirmada(false);
+  }
+
+  /**
+   * Confirma la asistencia del alumno y suma un toque al contador.
    *
    * @returns {void}
    */
-  function restablecerFlexbox() {
-    setDireccion('column');
-    setJustificado('flex-start');
-    setAlineacion('stretch');
+  function confirmarAsistencia() {
+    setAsistenciaConfirmada(true);
+    setToques((valorAnterior) => valorAnterior + 1);
   }
 
-  // Paso 3: Generar el código que corresponde a la selección actual.
-  //          Así el alumno ve la relación entre el control y `StyleSheet.create`.
-  const codigoActual = `const estilos = StyleSheet.create({
-  caja: {
-    height: 240,
-    padding: 12,
-    gap: 8,
-    flexDirection: '${direccion}',
-    justifyContent: '${justificado}',
-    alignItems: '${alineacion}',
-  },
-});`;
+  /**
+   * Restablece el laboratorio a su estado inicial para repetir la prueba.
+   *
+   * @returns {void}
+   */
+  function reiniciarLaboratorio() {
+    setNombreAlumno('');
+    setAsistenciaConfirmada(false);
+    setToques(0);
+  }
 
   return (
     <PantallaEjemplo
-      titulo="Flexbox en tiempo real"
-      descripcion="Cambia las propiedades y observa cómo se recolocan las tres cajas. Por defecto React Native usa flexDirection: 'column'."
+      titulo="Componentes nativos en vivo"
+      descripcion="Escribe tu nombre, confirma tu asistencia y observa cómo se comportan TextInput, Pressable, Image y SectionList sin usar HTML."
     >
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 1: Controles + previsualización
+          TARJETA 1: TextInput + Pressable + Text
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -209,66 +108,67 @@ export default function Tema2Sample() {
           { backgroundColor: colores.superficie, borderColor: colores.borde },
         ]}
       >
-        <SelectorOpciones
-          etiqueta="flexDirection (eje principal)"
-          opciones={OPCIONES_DIRECCION}
-          valorActual={direccion}
-          alSeleccionar={setDireccion}
-          colores={colores}
-        />
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          1. TextInput + Pressable
+        </Text>
 
-        <SelectorOpciones
-          etiqueta="justifyContent (reparto del eje principal)"
-          opciones={OPCIONES_JUSTIFICADO}
-          valorActual={justificado}
-          alSeleccionar={setJustificado}
-          colores={colores}
-        />
+        {/* Todo texto dinámico va SIEMPRE dentro de <Text>. */}
+        <Text style={[styles.saludo, { color: colores.textoSecundario }]}>
+          {asistenciaConfirmada
+            ? `✅ ¡Bienvenido a clase, ${nombreAlumno.trim() || 'Estudiante'}!`
+            : 'Escribe tu nombre para pasar lista:'}
+        </Text>
 
-        <SelectorOpciones
-          etiqueta="alignItems (eje transversal)"
-          opciones={OPCIONES_ALINEACION}
-          valorActual={alineacion}
-          alSeleccionar={setAlineacion}
-          colores={colores}
-        />
-
-        {/* Zona de previsualización: aplicamos los estilos elegidos en caliente. */}
-        <View
+        {/* `onChangeText` recibe el string directamente (diferencia clave con la web). */}
+        <TextInput
           style={[
-            styles.zonaPreview,
+            styles.input,
             {
-              backgroundColor: colores.superficieSecundaria,
+              color: colores.textoPrincipal,
               borderColor: colores.borde,
-              flexDirection: direccion,
-              justifyContent: justificado,
-              alignItems: alineacion,
+              backgroundColor: colores.fondo,
             },
           ]}
+          placeholder="Ej. Laura Martínez"
+          placeholderTextColor={colores.textoSecundario}
+          value={nombreAlumno}
+          onChangeText={manejarCambioNombre}
+          autoCapitalize="words"
+        />
+
+        {/* Pressable reemplaza a <button>. El estilo recibe `pressed` para el feedback táctil. */}
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.botonPrincipal,
+            {
+              backgroundColor: colores.primario,
+              opacity: pressed ? 0.75 : 1,
+            },
+          ]}
+          onPress={confirmarAsistencia}
         >
-          {/* Cada caja lleva su propio color; el texto va dentro de <Text>. */}
-          <View style={[styles.caja, { backgroundColor: colores.primario }]}>
-            <Text style={styles.cajaTexto}>Caja A</Text>
-          </View>
-          <View style={[styles.caja, { backgroundColor: colores.exito }]}>
-            <Text style={styles.cajaTexto}>Caja B</Text>
-          </View>
-          <View style={[styles.caja, { backgroundColor: colores.advertencia }]}>
-            <Text style={styles.cajaTexto}>Caja C</Text>
-          </View>
-        </View>
+          <Text style={styles.botonPrincipalTexto}>
+            Confirmar asistencia
+          </Text>
+        </Pressable>
+
+        {/* Contador que demuestra cuántas veces se ejecutó `onPress`. */}
+        <Text style={[styles.contador, { color: colores.textoSecundario }]}>
+          Toques registrados: {toques}
+        </Text>
 
         <View style={styles.acciones}>
           <BotonAccion
-            titulo="Restablecer valores por defecto"
+            titulo="Reiniciar laboratorio"
             tipo="secundario"
-            onPress={restablecerFlexbox}
+            onPress={reiniciarLaboratorio}
           />
         </View>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 2: Código generado dinámicamente
+          TARJETA 2: Image con width y height obligatorios
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -277,14 +177,27 @@ export default function Tema2Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Código equivalente
+          2. Image con tamaño obligatorio
         </Text>
 
-        <CajaCodigo codigo={codigoActual} />
+        <View style={styles.filaImagen}>
+          {/* Las imágenes en React Native necesitan width y height explícitos. */}
+          <Image
+            source={require('../../assets/icon.png')}
+            style={styles.imagen}
+            accessibilityLabel="Icono de la aplicación"
+          />
+
+          <Text style={[styles.explicacion, { color: colores.textoSecundario }]}>
+            A diferencia de {'<img>'} en la web, una imagen nativa no conoce su
+            tamaño: si omites `width` y `height` no se verá. Aquí usamos 64 x 64
+            píxeles independientes de densidad.
+          </Text>
+        </View>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: Sin unidades y sin herencia en cascada
+          TARJETA 3: SectionList (FlatList con cabeceras de sección)
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -293,134 +206,120 @@ export default function Tema2Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Sin px y sin herencia
+          3. SectionList: listas con cabeceras
         </Text>
 
-        {/* Aunque el View define color y fontSize, el <Text> NO los hereda. */}
-        <View style={styles.demoHerencia}>
-          <Text style={[styles.textoDemo, { color: colores.textoPrincipal }]}>
-            Este Text no hereda color ni tamaño del View que lo contiene.
-          </Text>
-          <Text
-            style={[
-              styles.textoDemo,
-              styles.textoDemoDestacado,
-              { color: colores.peligro },
-            ]}
-          >
-            En cambio, este Text sí define color y tamaño propios.
-          </Text>
-        </View>
-
-        <Text style={[styles.nota, { color: colores.textoSecundario }]}>
-          Recuerda: en React Native todo son números puros (`fontSize: 16`,
-          `padding: 20`) y las propiedades tipográficas deben aplicarse
-          directamente sobre cada {'<Text>'}.
-        </Text>
-      </View>
-
-      {/* ─────────────────────────────────────────────────────────────
-          TARJETA 4: NativeWind (Tailwind CSS para React Native)
-          ───────────────────────────────────────────────────────────── */}
-      <View
-        style={[
-          styles.tarjeta,
-          { backgroundColor: colores.superficie, borderColor: colores.borde },
-        ]}
-      >
-        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          OPTIONAL. NativeWind: Tailwind CSS en React Native
+        <Text style={[styles.explicacionLista, { color: colores.textoSecundario }]}>
+          SectionList es un FlatList que agrupa sus elementos en secciones.
+          Acepta las mismas props que FlatList (keyExtractor y renderItem) y
+          añade sections = {'[{ titulo, data }]'} junto a renderSectionHeader.
         </Text>
 
-        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          NativeWind permite escribir clases de utilidad de Tailwind en el prop
-          className (flex-row, p-4, text-lg, font-bold...) en lugar de objetos
-          StyleSheet. Compara las dos formas de escribir el mismo componente:
-        </Text>
-
-        {/* Chips para alternar entre StyleSheet y NativeWind. */}
-        <View style={styles.selector}>
-          <Text
-            style={[styles.selectorEtiqueta, { color: colores.textoSecundario }]}
-          >
-            Elige el enfoque para ver su código
-          </Text>
-          <View style={styles.opcionesFila}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: !usarNativeWind }}
-              onPress={() => setUsarNativeWind(false)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: !usarNativeWind
-                    ? colores.primario
-                    : colores.superficie,
-                  borderColor: !usarNativeWind
-                    ? colores.primario
-                    : colores.borde,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipTexto,
-                  {
-                    color: !usarNativeWind
-                      ? '#ffffff'
-                      : colores.textoSecundario,
-                  },
-                ]}
-              >
-                StyleSheet (nativo)
-              </Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: usarNativeWind }}
-              onPress={() => setUsarNativeWind(true)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: usarNativeWind
-                    ? colores.primario
-                    : colores.superficie,
-                  borderColor: usarNativeWind ? colores.primario : colores.borde,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.chipTexto,
-                  {
-                    color: usarNativeWind
-                      ? '#ffffff'
-                      : colores.textoSecundario,
-                  },
-                ]}
-              >
-                NativeWind (className)
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Caja de código que cambia según el enfoque seleccionado. */}
-        <CajaCodigo
-          codigo={
-            usarNativeWind
-              ? CODIGO_TARJETA_NATIVEWIND
-              : CODIGO_TARJETA_STYLESHEET
-          }
+        {/* scrollEnabled={false} evita un segundo scroll dentro del ScrollView de PantallaEjemplo. */}
+        <SectionList
+          sections={SECCIONES_LISTA}
+          keyExtractor={(item) => item}
+          scrollEnabled={false}
+          stickySectionHeadersEnabled={false}
+          renderSectionHeader={({ section }) => (
+            <Text style={[styles.seccionCabecera, { color: colores.primario }]}>
+              {section.titulo}
+            </Text>
+          )}
+          renderItem={({ item }) => (
+            <Text style={[styles.seccionItem, { color: colores.textoPrincipal }]}>
+              • {item}
+            </Text>
+          )}
         />
+      </View>
 
-        <Text style={[styles.nota, { color: colores.textoSecundario }]}>
-          Para usar NativeWind hay que instalar las dependencias (npx expo
-          install nativewind tailwindcss), crear tailwind.config.js y global.css,
-          configurar metro.config.js con withNativeWind e importar global.css en
-          app/_layout.js. En este proyecto de apuntes mantenemos StyleSheet para
-          que veas la API nativa, pero puedes combinar className con style.
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 4: Código de referencia
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          4. Sintaxis de referencia de todos los componentes
+        </Text>
+
+        <CajaCodigo
+          codigo={`import {
+  View, Text, Image, TextInput, Pressable,
+  ScrollView, FlatList, SectionList, StyleSheet,
+} from 'react-native';
+
+const [nombre, setNombre] = useState('');
+
+// View: contenedor universal (Flexbox en columna por defecto)
+<View style={styles.contenedor}>
+  {/* Text: todo texto DEBE ir dentro de <Text> */}
+  <Text style={styles.titulo}>Hola, React Native</Text>
+
+  {/* Image: width y height obligatorios */}
+  <Image
+    source={require('./assets/icon.png')}
+    style={{ width: 64, height: 64 }}
+  />
+
+  {/* TextInput: onChangeText recibe el string directo */}
+  <TextInput
+    placeholder="Ej. Laura Martínez"
+    value={nombre}
+    onChangeText={(texto) => setNombre(texto)}
+  />
+
+  {/* Pressable: onPress y estilo según pressed */}
+  <Pressable
+    style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    onPress={() => confirmarAsistencia()}
+  >
+    <Text>Confirmar asistencia</Text>
+  </Pressable>
+</View>
+
+// ScrollView: pinta todos los hijos a la vez (contenido corto)
+<ScrollView contentContainerStyle={{ padding: 16 }}>
+  <Text>Formulario o detalle corto</Text>
+</ScrollView>
+
+// FlatList: virtualiza listas largas o dinámicas
+<FlatList
+  data={temas}
+  keyExtractor={(item) => item.id}
+  renderItem={({ item }) => <Text>{item.titulo}</Text>}
+/>
+
+// SectionList: FlatList con cabeceras por categoría
+<SectionList
+  sections={[
+    { titulo: 'Teoría', data: ['Tema 2', 'Tema 3'] },
+    { titulo: 'Prácticas', data: ['Sample 1', 'Sample 2'] },
+  ]}
+  keyExtractor={(item) => item}
+  renderSectionHeader={({ section }) => <Text>{section.titulo}</Text>}
+  renderItem={({ item }) => <Text>{item}</Text>}
+/>`}
+        />
+      </View>
+
+      {/* Recordatorio de la regla de oro del README. */}
+      <View
+        style={[
+          styles.aviso,
+          {
+            backgroundColor: colores.superficieSecundaria,
+            borderColor: colores.advertencia,
+          },
+        ]}
+      >
+        <Text style={[styles.avisoTexto, { color: colores.textoPrincipal }]}>
+          ⚠️ Regla de oro: si escribes texto suelto dentro de un {'<View>'} la app
+          falla. Todo string debe ir dentro de un {'<Text>'}.
         </Text>
       </View>
     </PantallaEjemplo>
@@ -439,74 +338,78 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 10,
   },
-  texto: {
-    fontSize: 14,
-    lineHeight: 20,
+  saludo: {
+    fontSize: 15,
+    lineHeight: 21,
     marginBottom: 12,
   },
-  selector: {
+  input: {
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
     marginBottom: 12,
   },
-  selectorEtiqueta: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-  },
-  opcionesFila: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+  botonPrincipal: {
+    paddingVertical: 14,
     borderRadius: 8,
-    borderWidth: 1,
+    alignItems: 'center',
+    marginBottom: 10,
   },
-  chipTexto: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  zonaPreview: {
-    // Altura fija para ver con claridad cómo cambia el reparto del espacio.
-    height: 240,
-    padding: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 8,
-    marginTop: 4,
-  },
-  caja: {
-    // Sin width fijo: así se aprecia el efecto de alignItems: 'stretch'.
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  cajaTexto: {
+  botonPrincipalTexto: {
     color: '#ffffff',
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: 'bold',
-    textAlign: 'center',
+  },
+  contador: {
+    fontSize: 13,
+    marginBottom: 12,
   },
   acciones: {
+    // `gap` separa hijos en Flexbox sin necesidad de márgenes manuales.
     gap: 10,
-    marginTop: 14,
   },
-  demoHerencia: {
-    gap: 8,
-    marginBottom: 12,
+  filaImagen: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
-  textoDemo: {
-    fontSize: 14,
-    lineHeight: 20,
+  imagen: {
+    // Sin width/height una imagen nativa no se renderiza.
+    width: 64,
+    height: 64,
+    borderRadius: 14,
   },
-  textoDemoDestacado: {
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
-  nota: {
+  explicacion: {
+    flex: 1,
     fontSize: 13,
     lineHeight: 19,
-    marginTop: 10,
+  },
+  explicacionLista: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 10,
+  },
+  seccionCabecera: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  seccionItem: {
+    fontSize: 14,
+    lineHeight: 21,
+    paddingLeft: 6,
+  },
+  aviso: {
+    padding: 14,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+  },
+  avisoTexto: {
+    fontSize: 13,
+    lineHeight: 19,
   },
 });

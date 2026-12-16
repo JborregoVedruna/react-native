@@ -134,7 +134,7 @@ const DEPENDENCIAS_CLAVE = [
   {
     id: 'navegacion',
     nombre: 'expo-router + pantallas + área segura',
-    tema: 'Tema 3 y Tema 6',
+    tema: 'Tema 1 y Tema 6',
     paraQue:
       'Navegación basada en archivos con Stack, enlaces profundos (linking), constantes del proyecto y barra de estado. react-native-screens acelera las transiciones y react-native-safe-area-context protege el notch y la barra de gestos.',
     comando: `npx expo install expo-router react-native-safe-area-context \\
@@ -176,7 +176,7 @@ const DEPENDENCIAS_CLAVE = [
   {
     id: 'nativewind',
     nombre: 'nativewind + tailwindcss (opcional)',
-    tema: 'Tema 2',
+    tema: 'Tema 3',
     paraQue:
       'Escribir clases de utilidad de Tailwind CSS (className="flex-1 bg-white p-4") en componentes de React Native. En este curso el proyecto usa StyleSheet, pero NativeWind es una alternativa muy extendida.',
     comando: 'npx expo install nativewind tailwindcss',
@@ -192,15 +192,18 @@ const DEPENDENCIAS_CLAVE = [
 ];
 
 /**
- * Árbol de carpetas que genera `create-expo-app` con el template de Expo Router.
- * Se muestra como texto monoespaciado en la tarjeta de estructura.
+ * Árbol de carpetas del proyecto: `app/` (solo rutas) y `src/` (código que no
+ * es una pantalla). Se muestra como texto monoespaciado en la tarjeta de estructura.
  *
  * @type {string}
  */
 const ESTRUCTURA_PROYECTO = `TemarioReactNative/
-├── app/                  # Rutas de Expo Router (cada archivo = una URL)
-│   ├── _layout.js        # Envoltorio de rutas: Stack + proveedores
+├── app/                  # Solo pantallas: cada archivo es una ruta
 │   └── index.js          # Ruta "/" (pantalla inicial)
+├── src/                  # La añadimos nosotros: código que no es una ruta
+│   ├── components/       # Componentes reutilizables
+│   ├── context/          # Estado global con Context
+│   └── data/             # Datos estáticos (el temario)
 ├── assets/               # Icono, splash e imágenes
 ├── app.json              # Nombre, icono, orientación, web...
 ├── package.json          # Scripts y dependencias
@@ -505,16 +508,16 @@ export default function Tema0Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          4. Estructura que genera create-expo-app
+          4. Estructura del proyecto: app/ y src/
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Expo Router usa la carpeta app/ como tabla de rutas: cada archivo es
-          una URL. El archivo _layout.js no es una pantalla, es el envoltorio
-          común que se dibuja alrededor de todas: dentro se declara el Stack,
-          la pila de pantallas con su cabecera y su botón Atrás. package.json
+          app/ solo contiene pantallas: cada archivo es una ruta. El resto del
+          código (componentes, hooks, contextos y datos) va en src/, fuera de
+          app/, para que Expo Router no lo trate como una URL. package.json
           arranca con main: "expo-router/entry"; las carpetas ios/ y android/ no
-          existen hasta que compilas un binario nativo.
+          existen hasta que compilas un binario nativo. Cómo funcionan las rutas
+          y el archivo _layout.js se ve en el Tema 1.
         </Text>
 
         <CajaCodigo codigo={ESTRUCTURA_PROYECTO} />

@@ -124,7 +124,7 @@ git push origin master
 # Después: pestaña Actions → "Deploy a GitHub Pages" → job deploy
 # URL final: https://jborregovedruna.github.io/react-native/`,
     comprobacion:
-      'El job "deploy" termina en verde y la URL del entorno github-pages carga la app; recarga con F5 una ruta interna (por ejemplo /tema1/sample) y comprueba que no da 404.',
+      'El job "deploy" termina en verde y la URL del entorno github-pages carga la app; recarga con F5 una ruta interna (por ejemplo /tema2/sample) y comprueba que no da 404.',
   },
 ];
 
@@ -140,7 +140,7 @@ const PROBLEMAS_FRECUENTES = [
       'baseUrl no coincide con el nombre del repositorio: los assets se piden a una ruta que no existe.',
   },
   {
-    sintoma: 'La portada va, pero /tema1/sample da 404 al recargar.',
+    sintoma: 'La portada va, pero /tema2/sample da 404 al recargar.',
     causa:
       'El job build no generó las carpetas por ruta: revisa su log y confirma que npm run build:web:pages termina sin errores en la pipeline.',
   },

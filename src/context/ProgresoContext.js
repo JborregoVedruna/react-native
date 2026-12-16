@@ -97,7 +97,7 @@ export function obtenerColores(modoOscuro) {
  * @returns {JSX.Element} El proveedor con el estado y las acciones disponibles.
  */
 export function ProgresoProvider({ children }) {
-  // Paso 1: Definir el estado en memoria para los temas completados (ej. { tema1: true }).
+  // Paso 1: Definir el estado en memoria para los temas completados (ej. { tema2: true }).
   const [temasCompletados, setTemasCompletados] = useState({});
 
   // Paso 2: Definir el estado en memoria para el modo oscuro (false = modo claro por defecto).
@@ -163,7 +163,7 @@ export function ProgresoProvider({ children }) {
   /**
    * Alterna el estado de completado (estudiado / pendiente) de un tema concreto.
    *
-   * @param {string} temaId - Identificador del tema (ej. `'tema1'`).
+   * @param {string} temaId - Identificador del tema (ej. `'tema2'`).
    * @returns {Promise<void>} Promesa resuelta tras actualizar y guardar el progreso.
    */
   async function alternarTemaCompletado(temaId) {
@@ -178,7 +178,7 @@ export function ProgresoProvider({ children }) {
   /**
    * Marca explícitamente un tema como completado (true) y lo guarda en AsyncStorage.
    *
-   * @param {string} temaId - Identificador del tema (ej. `'tema1'`).
+   * @param {string} temaId - Identificador del tema (ej. `'tema2'`).
    * @returns {Promise<void>} Promesa resuelta tras guardar el estado.
    */
   async function marcarTemaCompletado(temaId) {

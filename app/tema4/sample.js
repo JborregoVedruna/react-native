@@ -492,7 +492,7 @@ const valor = await AsyncStorage.getItem('@tema4_apunte_demo');
 
 // Guardar (siempre strings; para objetos usa JSON.stringify)
 await AsyncStorage.setItem('@tema4_apunte_demo', 'Mi apunte');
-await AsyncStorage.setItem('@progreso', JSON.stringify({ tema1: true }));
+await AsyncStorage.setItem('@progreso', JSON.stringify({ tema2: true }));
 
 // Borrar
 await AsyncStorage.removeItem('@tema4_apunte_demo');

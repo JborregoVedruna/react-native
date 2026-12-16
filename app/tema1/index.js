@@ -1,8 +1,8 @@
 /**
  * @fileoverview Pantalla de teoría del Tema 1 (`/tema1`).
  *
- * Reutiliza `TemaTeoriaLayout`, que pinta el resumen, los conceptos clave,
- * la tabla comparativa Web vs. Nativo y el botón hacia el laboratorio.
+ * Reutiliza `TemaTeoriaLayout` con la teoría de navegación basada en archivos
+ * del Tema 1 del README.
  */
 
 import TemaTeoriaLayout from '../../src/components/TemaTeoriaLayout';
@@ -16,7 +16,7 @@ import { obtenerTemaPorId } from '../../src/data/temario';
 const TEMA = obtenerTemaPorId('tema1');
 
 /**
- * Ruta `/tema1`: muestra los apuntes teóricos de los componentes nativos.
+ * Ruta `/tema1`: muestra los apuntes teóricos de Expo Router.
  *
  * @returns {JSX.Element} Pantalla de teoría del Tema 1.
  */

@@ -1,6 +1,6 @@
 /**
  * @fileoverview Componente reutilizable para renderizar la pantalla de teoría
- * de cualquier tema del curso (`/tema1`, `/tema2`, etc.).
+ * de cualquier tema del curso (`/tema2`, `/tema3`, etc.).
  * Muestra el resumen, tarjetas de conceptos clave, tabla comparativa (si aplica),
  * fragmento de código destacado, botón para marcar como estudiado y acceso al ejemplo en vivo.
  */
@@ -136,7 +136,7 @@ export default function TemaTeoriaLayout({ tema }) {
           </View>
         ))}
 
-        {/* Tabla comparativa opcional (utilizada en el Tema 1: Web vs Nativo) */}
+        {/* Tabla comparativa opcional (utilizada en el Tema 2: Web vs Nativo) */}
         {Array.isArray(tema.comparativaWeb) && tema.comparativaWeb.length > 0 && (
           <View style={styles.bloqueExtra}>
             <Text

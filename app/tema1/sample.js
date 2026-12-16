@@ -1,106 +1,106 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 1 (`/tema1/sample`).
  *
- * Traduce a código real la teoría del Tema 1 del README:
- * - `<View>` como contenedor universal.
- * - `<Text>` obligatorio para cualquier cadena de texto.
- * - `<TextInput>` con `onChangeText` (entrega el string directo).
- * - `<Pressable>` con `onPress` y feedback visual usando `pressed`.
- * - `<Image>` con `width` y `height` obligatorios.
+ * Demuestra las tres formas principales de navegar con Expo Router:
+ * 1. `router.push()` imperativo con parámetros.
+ * 2. `<Link>` declarativo (renderizando un `<Text>` o usando `asChild`).
+ * 3. `router.back()` para volver a la pantalla anterior del Stack.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
   TextInput,
   Pressable,
-  Image,
-  SectionList,
   StyleSheet,
 } from 'react-native';
+import { router, Link, usePathname } from 'expo-router';
 import PantallaEjemplo from '../../src/components/PantallaEjemplo';
 import CajaCodigo from '../../src/components/CajaCodigo';
 import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
 
 /**
- * Secciones de ejemplo para la demostración de `<SectionList>`.
- * Cada sección tiene un título (`titulo`) y su lista de elementos (`data`).
- *
- * @type {Array<{ titulo: string, data: string[] }>}
- */
-const SECCIONES_LISTA = [
-  {
-    titulo: 'Teoría',
-    data: ['Tema 1: Componentes Nativos', 'Tema 2: Estilos y Flexbox'],
-  },
-  {
-    titulo: 'Prácticas',
-    data: ['Lab 1: pasar lista', 'Lab 2: estilos en vivo'],
-  },
-];
-
-/**
- * Ruta `/tema1/sample`: laboratorio tipo "pasar lista" para probar los
- * componentes nativos básicos en vivo.
+ * Ruta `/tema1/sample`: laboratorio de navegación.
  *
  * @returns {JSX.Element} Pantalla interactiva del Tema 1.
  */
 export default function Tema1Sample() {
-  // Paso 1: Leer la paleta global para respetar el modo claro/oscuro.
+  // Paso 1: Paleta global para respetar el modo claro/oscuro.
   const { colores } = useProgreso();
 
-  // Paso 2: Estado del nombre escrito en el `<TextInput>`.
-  const [nombreAlumno, setNombreAlumno] = useState('');
+  // Paso 2: Hook que devuelve la ruta actual (por ejemplo, "/tema1/sample").
+  const rutaActual = usePathname();
 
-  // Paso 3: Estado que indica si el alumno ya confirmó su asistencia.
-  const [asistenciaConfirmada, setAsistenciaConfirmada] = useState(false);
+  // Paso 3: Nombre que enviaremos como parámetro de búsqueda a la pantalla de detalle.
+  const [nombreVisitante, setNombreVisitante] = useState('');
 
-  // Paso 4: Contador de pulsaciones para demostrar que `onPress` se ejecuta en cada toque.
-  const [toques, setToques] = useState(0);
+  // Paso 4: Indica si el Stack tiene una pantalla anterior a la que volver.
+  //         Se calcula después del montaje porque el router imperativo todavía
+  //         no está disponible durante el primer render (especialmente en web).
+  const [puedeVolver, setPuedeVolver] = useState(false);
+
+  // Paso 5: Consultar el historial cuando el componente ya está montado.
+  useEffect(() => {
+    /**
+     * Comprueba si existe una pantalla anterior en la pila de navegación.
+     *
+     * @returns {void}
+     */
+    function comprobarHistorial() {
+      setPuedeVolver(router.canGoBack());
+    }
+
+    comprobarHistorial();
+  }, []);
 
   /**
-   * Maneja cada cambio del `<TextInput>`.
-   * En React Native `onChangeText` entrega directamente el string, sin `e.target.value`.
+   * Navega a `/tema1/detalle` usando el router imperativo y parámetros.
+   * Si el input está vacío enviamos un nombre por defecto para que el detalle
+   * siempre tenga algo que mostrar.
    *
-   * @param {string} texto - Texto actual completo del input.
    * @returns {void}
    */
-  function manejarCambioNombre(texto) {
-    setNombreAlumno(texto);
-    // Si el alumno edita su nombre, la asistencia vuelve a quedar pendiente.
-    setAsistenciaConfirmada(false);
+  function navegarConPush() {
+    router.push({
+      pathname: '/tema1/detalle',
+      params: {
+        nombre: nombreVisitante.trim() || 'Estudiante anónimo',
+        origen: 'router.push()',
+      },
+    });
   }
 
   /**
-   * Confirma la asistencia del alumno y suma un toque al contador.
+   * Vuelve a la pantalla anterior del Stack (la teoría del Tema 1).
    *
    * @returns {void}
    */
-  function confirmarAsistencia() {
-    setAsistenciaConfirmada(true);
-    setToques((valorAnterior) => valorAnterior + 1);
-  }
-
-  /**
-   * Restablece el laboratorio a su estado inicial para repetir la prueba.
-   *
-   * @returns {void}
-   */
-  function reiniciarLaboratorio() {
-    setNombreAlumno('');
-    setAsistenciaConfirmada(false);
-    setToques(0);
+  function volverAtras() {
+    router.back();
   }
 
   return (
     <PantallaEjemplo
-      titulo="Componentes nativos en vivo"
-      descripcion="Escribe tu nombre, confirma tu asistencia y observa cómo se comportan TextInput, Pressable, Image y SectionList sin usar HTML."
+      titulo="Navegación en acción"
+      descripcion="Prueba a navegar con router.push(), con un Link y con router.back(). Fíjate en cómo la ruta de la pantalla cambia."
     >
+      {/* Tarjeta informativa con la ruta actual resuelta por Expo Router. */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          Ruta actual
+        </Text>
+        <CajaCodigo codigo={`usePathname() → "${rutaActual}"`} />
+      </View>
+
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 1: TextInput + Pressable + Text
+          TARJETA 1: router.push() con parámetros
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -109,17 +109,14 @@ export default function Tema1Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          1. TextInput + Pressable
+          1. router.push() + parámetros
         </Text>
 
-        {/* Todo texto dinámico va SIEMPRE dentro de <Text>. */}
-        <Text style={[styles.saludo, { color: colores.textoSecundario }]}>
-          {asistenciaConfirmada
-            ? `✅ ¡Bienvenido a clase, ${nombreAlumno.trim() || 'Estudiante'}!`
-            : 'Escribe tu nombre para pasar lista:'}
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          Escribe un nombre y lo enviaremos a `/tema1/detalle` como parámetro
+          de búsqueda (`?nombre=...`).
         </Text>
 
-        {/* `onChangeText` recibe el string directamente (diferencia clave con la web). */}
         <TextInput
           style={[
             styles.input,
@@ -129,46 +126,70 @@ export default function Tema1Sample() {
               backgroundColor: colores.fondo,
             },
           ]}
-          placeholder="Ej. Laura Martínez"
+          placeholder="Ej. Laura"
           placeholderTextColor={colores.textoSecundario}
-          value={nombreAlumno}
-          onChangeText={manejarCambioNombre}
+          value={nombreVisitante}
+          onChangeText={setNombreVisitante}
           autoCapitalize="words"
         />
 
-        {/* Pressable reemplaza a <button>. El estilo recibe `pressed` para el feedback táctil. */}
-        <Pressable
-          accessibilityRole="button"
-          style={({ pressed }) => [
-            styles.botonPrincipal,
-            {
-              backgroundColor: colores.primario,
-              opacity: pressed ? 0.75 : 1,
-            },
-          ]}
-          onPress={confirmarAsistencia}
+        <BotonAccion
+          titulo="Ir con router.push()"
+          onPress={navegarConPush}
+        />
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 2: <Link> declarativo
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          2. Componente Link (declarativo)
+        </Text>
+
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          {'<Link>'} funciona como un enlace web. Aquí usamos `asChild` para que el
+          elemento pulsable sea un {'<Pressable>'} y podamos darle estilo propio.
+        </Text>
+
+        {/* `asChild` clona el hijo y le inyecta la acción de navegación. */}
+        <Link
+          href={{
+            pathname: '/tema1/detalle',
+            params: { nombre: 'Visitante de Link', origen: '<Link>' },
+          }}
+          asChild
         >
-          <Text style={styles.botonPrincipalTexto}>
-            Confirmar asistencia
-          </Text>
-        </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            style={({ pressed }) => [
+              styles.enlace,
+              {
+                backgroundColor: colores.superficieSecundaria,
+                borderColor: colores.primario,
+                opacity: pressed ? 0.75 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.enlaceTexto, { color: colores.primario }]}>
+              Ir con {'<Link>'} →
+            </Text>
+          </Pressable>
+        </Link>
 
-        {/* Contador que demuestra cuántas veces se ejecutó `onPress`. */}
-        <Text style={[styles.contador, { color: colores.textoSecundario }]}>
-          Toques registrados: {toques}
+        <Text style={[styles.nota, { color: colores.textoSecundario }]}>
+          Tip: sin `asChild`, {'<Link>'} renderiza su contenido dentro de un
+          {'<Text>'}, ideal para enlaces simples de texto.
         </Text>
-
-        <View style={styles.acciones}>
-          <BotonAccion
-            titulo="Reiniciar laboratorio"
-            tipo="secundario"
-            onPress={reiniciarLaboratorio}
-          />
-        </View>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 2: Image con width y height obligatorios
+          TARJETA 3: router.back()
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -177,60 +198,19 @@ export default function Tema1Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          2. Image con tamaño obligatorio
+          3. router.back()
         </Text>
 
-        <View style={styles.filaImagen}>
-          {/* Las imágenes en React Native necesitan width y height explícitos. */}
-          <Image
-            source={require('../../assets/icon.png')}
-            style={styles.imagen}
-            accessibilityLabel="Icono de la aplicación"
-          />
-
-          <Text style={[styles.explicacion, { color: colores.textoSecundario }]}>
-            A diferencia de {'<img>'} en la web, una imagen nativa no conoce su
-            tamaño: si omites `width` y `height` no se verá. Aquí usamos 64 x 64
-            píxeles independientes de densidad.
-          </Text>
-        </View>
-      </View>
-
-      {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: SectionList (FlatList con cabeceras de sección)
-          ───────────────────────────────────────────────────────────── */}
-      <View
-        style={[
-          styles.tarjeta,
-          { backgroundColor: colores.superficie, borderColor: colores.borde },
-        ]}
-      >
-        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          3. SectionList: listas con cabeceras
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          Vuelve a la pantalla anterior del Stack, igual que el botón nativo de
+          la cabecera. El botón se desactiva si no hay historial.
         </Text>
 
-        <Text style={[styles.explicacionLista, { color: colores.textoSecundario }]}>
-          SectionList es un FlatList que agrupa sus elementos en secciones.
-          Acepta las mismas props que FlatList (keyExtractor y renderItem) y
-          añade sections = {'[{ titulo, data }]'} junto a renderSectionHeader.
-        </Text>
-
-        {/* scrollEnabled={false} evita un segundo scroll dentro del ScrollView de PantallaEjemplo. */}
-        <SectionList
-          sections={SECCIONES_LISTA}
-          keyExtractor={(item) => item}
-          scrollEnabled={false}
-          stickySectionHeadersEnabled={false}
-          renderSectionHeader={({ section }) => (
-            <Text style={[styles.seccionCabecera, { color: colores.primario }]}>
-              {section.titulo}
-            </Text>
-          )}
-          renderItem={({ item }) => (
-            <Text style={[styles.seccionItem, { color: colores.textoPrincipal }]}>
-              • {item}
-            </Text>
-          )}
+        <BotonAccion
+          titulo="Volver atrás"
+          tipo="secundario"
+          onPress={volverAtras}
+          deshabilitado={!puedeVolver}
         />
       </View>
 
@@ -244,83 +224,26 @@ export default function Tema1Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          4. Sintaxis de referencia de todos los componentes
+          Código de referencia
         </Text>
 
         <CajaCodigo
-          codigo={`import {
-  View, Text, Image, TextInput, Pressable,
-  ScrollView, FlatList, SectionList, StyleSheet,
-} from 'react-native';
+          codigo={`import { router, Link, usePathname } from 'expo-router';
 
-const [nombre, setNombre] = useState('');
+// Navegación imperativa con parámetros
+router.push({
+  pathname: '/tema1/detalle',
+  params: { nombre: 'Laura', origen: 'push' },
+});
 
-// View: contenedor universal (Flexbox en columna por defecto)
-<View style={styles.contenedor}>
-  {/* Text: todo texto DEBE ir dentro de <Text> */}
-  <Text style={styles.titulo}>Hola, React Native</Text>
+// Navegación declarativa
+<Link href="/tema1/detalle" asChild>
+  <Pressable><Text>Ir al detalle</Text></Pressable>
+</Link>
 
-  {/* Image: width y height obligatorios */}
-  <Image
-    source={require('./assets/icon.png')}
-    style={{ width: 64, height: 64 }}
-  />
-
-  {/* TextInput: onChangeText recibe el string directo */}
-  <TextInput
-    placeholder="Ej. Laura Martínez"
-    value={nombre}
-    onChangeText={(texto) => setNombre(texto)}
-  />
-
-  {/* Pressable: onPress y estilo según pressed */}
-  <Pressable
-    style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    onPress={() => confirmarAsistencia()}
-  >
-    <Text>Confirmar asistencia</Text>
-  </Pressable>
-</View>
-
-// ScrollView: pinta todos los hijos a la vez (contenido corto)
-<ScrollView contentContainerStyle={{ padding: 16 }}>
-  <Text>Formulario o detalle corto</Text>
-</ScrollView>
-
-// FlatList: virtualiza listas largas o dinámicas
-<FlatList
-  data={temas}
-  keyExtractor={(item) => item.id}
-  renderItem={({ item }) => <Text>{item.titulo}</Text>}
-/>
-
-// SectionList: FlatList con cabeceras por categoría
-<SectionList
-  sections={[
-    { titulo: 'Teoría', data: ['Tema 1', 'Tema 2'] },
-    { titulo: 'Prácticas', data: ['Sample 1', 'Sample 2'] },
-  ]}
-  keyExtractor={(item) => item}
-  renderSectionHeader={({ section }) => <Text>{section.titulo}</Text>}
-  renderItem={({ item }) => <Text>{item}</Text>}
-/>`}
+// Volver atrás
+router.back();`}
         />
-      </View>
-
-      {/* Recordatorio de la regla de oro del README. */}
-      <View
-        style={[
-          styles.aviso,
-          {
-            backgroundColor: colores.superficieSecundaria,
-            borderColor: colores.advertencia,
-          },
-        ]}
-      >
-        <Text style={[styles.avisoTexto, { color: colores.textoPrincipal }]}>
-          ⚠️ Regla de oro: si escribes texto suelto dentro de un {'<View>'} la app
-          falla. Todo string debe ir dentro de un {'<Text>'}.
-        </Text>
       </View>
     </PantallaEjemplo>
   );
@@ -338,9 +261,9 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 10,
   },
-  saludo: {
-    fontSize: 15,
-    lineHeight: 21,
+  texto: {
+    fontSize: 14,
+    lineHeight: 20,
     marginBottom: 12,
   },
   input: {
@@ -351,65 +274,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginBottom: 12,
   },
-  botonPrincipal: {
-    paddingVertical: 14,
-    borderRadius: 8,
+  enlace: {
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    borderWidth: 1.5,
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  botonPrincipalTexto: {
-    color: '#ffffff',
+  enlaceTexto: {
     fontSize: 15,
     fontWeight: 'bold',
   },
-  contador: {
-    fontSize: 13,
-    marginBottom: 12,
-  },
-  acciones: {
-    // `gap` separa hijos en Flexbox sin necesidad de márgenes manuales.
-    gap: 10,
-  },
-  filaImagen: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  imagen: {
-    // Sin width/height una imagen nativa no se renderiza.
-    width: 64,
-    height: 64,
-    borderRadius: 14,
-  },
-  explicacion: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  explicacionLista: {
-    fontSize: 13,
-    lineHeight: 19,
-    marginBottom: 10,
-  },
-  seccionCabecera: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  seccionItem: {
-    fontSize: 14,
-    lineHeight: 21,
-    paddingLeft: 6,
-  },
-  aviso: {
-    padding: 14,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-  },
-  avisoTexto: {
-    fontSize: 13,
-    lineHeight: 19,
+  nota: {
+    fontSize: 12,
+    lineHeight: 18,
   },
 });

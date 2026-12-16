@@ -5,9 +5,9 @@
  *
  * Orden actual (10 temas):
  * - Tema 0: Crear el proyecto e instalar dependencias clave.
- * - Tema 1: Componentes nativos (Web vs. Nativo).
- * - Tema 2: Estilos, Flexbox y NativeWind.
- * - Tema 3: Navegación con Expo Router.
+ * - Tema 1: Navegación con Expo Router.
+ * - Tema 2: Componentes nativos (Web vs. Nativo).
+ * - Tema 3: Estilos, Flexbox y NativeWind.
  * - Tema 4: Persistencia local (AsyncStorage, SecureStore y useContext).
  * - Tema 5: TanStack Query (React Query).
  * - Tema 6: Área segura, teclado y ciclo de vida (AppState).
@@ -66,9 +66,9 @@ export const TEMARIO = [
           'Con "npx expo start" se levanta el servidor de desarrollo en tu ordenador y aparece un código QR. En Android lo escaneas desde la app Expo Go; en iPhone lo escaneas con la cámara del sistema. El móvil descarga el bundle por la red local y se activa Fast Refresh: cada cambio en el código se refleja al instante. En la terminal, las teclas a, i, w y r abren Android, iOS, web o recargan.',
       },
       {
-        titulo: '5. Estructura de un proyecto Expo Router',
+        titulo: '5. Estructura del proyecto: app/ y src/',
         descripcion:
-          'La carpeta app/ define las rutas: cada archivo es una URL (app/index.js es "/" y app/tema1/index.js es "/tema1"). El archivo app/_layout.js no es una pantalla ni tiene URL propia: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara el componente <Stack>, que apila las pantallas una encima de otra como una barra de cartas, dibuja la cabecera con el título y el botón de volver atrás y anima la transición al entrar y salir; como está en el _layout, todas las pantallas comparten ese marco sin repetir código. En ese mismo archivo se montan los proveedores globales (tema claro/oscuro, caché de la API, gestos). Aviso: el "navegador" o navigator del que habla la documentación no es el navegador web (Chrome, Safari), sino el componente que controla la navegación entre pantallas. assets/ guarda iconos e imágenes, app.json concentra la configuración de la app (nombre, slug, icono, orientación, web...), package.json lista scripts y dependencias y node_modules/ contiene las librerías ya instaladas. Las carpetas ios/ y android/ no existen hasta que generas un build nativo (compilación continua).',
+          'La carpeta app/ contiene solo pantallas: cada archivo se convierte en una ruta. app/index.js es "/", app/tema1/index.js es "/tema1" y app/tema1/sample.js es "/tema1/sample". Todo lo que no es una pantalla (componentes reutilizables, hooks, contextos, datos y utilidades) se guarda en la carpeta src/, fuera de app/, para que Expo Router no lo trate como una URL. assets/ guarda iconos e imágenes, app.json concentra la configuración de la app (nombre, slug, icono, orientación, web...), package.json lista scripts y dependencias y node_modules/ contiene las librerías ya instaladas. Las carpetas ios/ y android/ no existen hasta que generas un build nativo (compilación continua). Cómo se enlazan las rutas y qué papel juega app/_layout.js se explica a fondo en el Tema 1.',
       },
       {
         titulo: '6. Dependencias clave del temario',
@@ -114,7 +114,55 @@ npx expo start
     numero: 1,
     ruta: '/tema1',
     rutaSample: '/tema1/sample',
-    titulo: 'Tema 1: Componentes Nativos',
+    titulo: 'Tema 1: Navegación con Expo Router',
+    subtitulo: 'Rutas basadas en archivos, Stack, parámetros y _layout',
+    resumen:
+      'En dispositivos móviles las pantallas se apilan una encima de otra (Stack) o se alternan con pestañas (Tabs). Expo Router funciona igual que Next.js: la estructura de archivos dentro de app/ define automáticamente todas tus URLs, y el archivo app/_layout.js envuelve todas las pantallas con la cabecera y los proveedores globales.',
+    conceptosClave: [
+      {
+        titulo: '1. Enrutamiento basado en archivos (app/)',
+        descripcion:
+          'Expo Router convierte la carpeta app/ en la tabla de rutas: cada archivo es una URL. app/index.js responde a "/", app/tema1/index.js a "/tema1", app/tema1/sample.js a "/tema1/sample" y app/tema1/detalle.js a "/tema1/detalle". Los segmentos dinámicos se escriben entre corchetes: app/alumno/[id].js responde a /alumno/123. No hay que registrar rutas a mano: crear el archivo es crear la ruta.',
+      },
+      {
+        titulo: '2. _layout.js: el envoltorio común y el Stack',
+        descripcion:
+          'app/_layout.js no es una pantalla ni tiene URL propia: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara el componente <Stack>, que apila las pantallas una encima de otra como una barra de cartas, dibuja la cabecera con el título y el botón de volver atrás y anima la transición al entrar y salir; como el _layout envuelve a todas las rutas, cada pantalla hereda ese marco sin repetir código. En este proyecto también monta los proveedores globales (tema claro/oscuro, caché de TanStack Query, gestos y áreas seguras). Aviso: el "navigator" o navegador del que habla la documentación no es el navegador web (Chrome, Safari), sino el componente que gestiona la navegación entre pantallas: Stack, Tabs o Drawer.',
+      },
+      {
+        titulo: '3. Navegación imperativa y declarativa',
+        descripcion:
+          'Puedes navegar con router.push("/ruta") desde cualquier evento onPress, volver con router.back(), o usar el componente <Link href="/ruta">. router.push también acepta un objeto { pathname, params } para enviar datos a la pantalla de destino.',
+      },
+      {
+        titulo: '4. Parámetros de ruta con useLocalSearchParams',
+        descripcion:
+          'La pantalla de destino lee los datos de la URL con useLocalSearchParams(), que devuelve strings (o arrays de strings). router.push({ pathname: "/tema1/detalle", params: { nombre: "Laura" } }) equivale a abrir /tema1/detalle?nombre=Laura. En el proyecto se demuestra en /tema1/sample y /tema1/detalle.',
+      },
+    ],
+    codigoDestacado: `import { router, Link, useLocalSearchParams } from 'expo-router';
+
+// Navegación programática con parámetros
+router.push({
+  pathname: '/tema1/detalle',
+  params: { nombre: 'Laura', origen: 'push' },
+});
+router.back();
+
+// Navegación declarativa
+<Link href="/tema1/detalle" asChild>
+  <Pressable><Text>Ir al detalle</Text></Pressable>
+</Link>
+
+// En la pantalla de destino: leer los parámetros de la URL
+const { nombre, origen } = useLocalSearchParams();`,
+  },
+  {
+    id: 'tema2',
+    numero: 2,
+    ruta: '/tema2',
+    rutaSample: '/tema2/sample',
+    titulo: 'Tema 2: Componentes Nativos',
     subtitulo: 'Traducción mental: Web vs. React Native',
     resumen:
       'En React Native no existe HTML ni CSS. La lógica de React (useState, useEffect, props) es idéntica, pero importas componentes de "react-native" que se compilan a vistas nativas reales de iOS (UIView) y Android (android.view).',
@@ -236,7 +284,7 @@ npx expo start
 // <SectionList>: FlatList con cabeceras por categoría
 <SectionList
   sections={[
-    { title: 'Teoría', data: ['Tema 1', 'Tema 2'] },
+    { title: 'Teoría', data: ['Tema 2', 'Tema 3'] },
     { title: 'Prácticas', data: ['Sample 1', 'Sample 2'] },
   ]}
   keyExtractor={(item) => item}
@@ -245,11 +293,11 @@ npx expo start
 />`,
   },
   {
-    id: 'tema2',
-    numero: 2,
-    ruta: '/tema2',
-    rutaSample: '/tema2/sample',
-    titulo: 'Tema 2: Estilos y Flexbox en Móvil',
+    id: 'tema3',
+    numero: 3,
+    ruta: '/tema3',
+    rutaSample: '/tema3/sample',
+    titulo: 'Tema 3: Estilos y Flexbox en Móvil',
     subtitulo: 'StyleSheet.create, las 3 reglas de oro del diseño y NativeWind',
     resumen:
       'En React Native los estilos se escriben como objetos de JavaScript mediante StyleSheet.create(). Aunque usa Flexbox igual que la web, existen tres diferencias fundamentales que debes recordar al diseñar pantallas móviles. Si vienes de Tailwind CSS, NativeWind permite escribir clases de utilidad (className) también en móvil.',
@@ -289,43 +337,6 @@ npx expo start
 <View className="flex-row justify-between items-center p-4">
   <Text className="text-base font-bold text-slate-900">Hola</Text>
 </View>`,
-  },
-  {
-    id: 'tema3',
-    numero: 3,
-    ruta: '/tema3',
-    rutaSample: '/tema3/sample',
-    titulo: 'Tema 3: Navegación con Expo Router',
-    subtitulo: 'Rutas basadas en archivos, Stack y parámetros',
-    resumen:
-      'En dispositivos móviles las pantallas se apilan una encima de otra (Stack) o se alternan con pestañas (Tabs). Expo Router funciona igual que Next.js: la estructura de archivos dentro de app/ define automáticamente todas tus URLs.',
-    conceptosClave: [
-      {
-        titulo: '1. Enrutamiento basado en archivos (app/)',
-        descripcion:
-          'El archivo app/index.js corresponde a "/". Un archivo app/tema1/index.js responde a "/tema1" y app/tema1/sample.js a "/tema1/sample".',
-      },
-      {
-        titulo: '2. Configuración global en _layout.js',
-        descripcion:
-          'app/_layout.js no es una pantalla: es el envoltorio que rodea a todas las rutas. El componente <Stack> que se declara dentro crea la pila de pantallas y define la barra superior común, los colores de cabecera y el botón nativo de volver atrás; como el _layout envuelve a todas las rutas, cada pantalla hereda esa cabecera sin repetir código.',
-      },
-      {
-        titulo: '3. Navegación imperativa y declarativa',
-        descripcion:
-          'Puedes navegar con router.push("/ruta") desde cualquier evento onPress, volver con router.back(), o usar el componente <Link href="/ruta">.',
-      },
-    ],
-    codigoDestacado: `import { router, Link } from 'expo-router';
-
-// Navegación programática
-router.push('/tema1/sample');
-router.back();
-
-// Navegación declarativa
-<Link href="/tema1" asChild>
-  <Pressable><Text>Ir al Tema 1</Text></Pressable>
-</Link>`,
   },
   {
     id: 'tema4',
@@ -372,7 +383,7 @@ const valor = await AsyncStorage.getItem('@tema4_apunte_demo');
 
 // Guardar (siempre strings)
 await AsyncStorage.setItem('@tema4_apunte_demo', 'Mi apunte');
-await AsyncStorage.setItem('@progreso', JSON.stringify({ tema1: true }));
+await AsyncStorage.setItem('@progreso', JSON.stringify({ tema2: true }));
 
 // Borrar
 await AsyncStorage.removeItem('@tema4_apunte_demo');
@@ -890,7 +901,7 @@ const estiloArrastre = useAnimatedStyle(() => ({
 /**
  * Busca y devuelve la información completa de un tema por su identificador.
  *
- * @param {string} id - Identificador único del tema (por ejemplo, `'tema1'`).
+ * @param {string} id - Identificador único del tema (por ejemplo, `'tema2'`).
  * @returns {object | undefined} El objeto del tema encontrado o `undefined` si no existe.
  */
 export function obtenerTemaPorId(id) {

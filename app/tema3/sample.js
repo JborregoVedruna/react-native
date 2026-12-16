@@ -1,28 +1,159 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 3 (`/tema3/sample`).
  *
- * Demuestra las tres formas principales de navegar con Expo Router:
- * 1. `router.push()` imperativo con parámetros.
- * 2. `<Link>` declarativo (renderizando un `<Text>` o usando `asChild`).
- * 3. `router.back()` para volver a la pantalla anterior del Stack.
+ * Permite cambiar en caliente `flexDirection`, `justifyContent` y `alignItems`
+ * y ver el resultado sobre tres cajas reales. También muestra el código
+ * equivalente de `StyleSheet.create`, la ausencia de herencia de estilos y una
+ * comparación interactiva entre StyleSheet y las clases de NativeWind.
  */
 
-import { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  StyleSheet,
-} from 'react-native';
-import { router, Link, usePathname } from 'expo-router';
+import { useState } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import PantallaEjemplo from '../../src/components/PantallaEjemplo';
 import CajaCodigo from '../../src/components/CajaCodigo';
 import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
 
 /**
- * Ruta `/tema3/sample`: laboratorio de navegación.
+ * Opciones posibles para la dirección del eje principal.
+ * @type {Array<{ valor: 'column' | 'row', etiqueta: string }>}
+ */
+const OPCIONES_DIRECCION = [
+  { valor: 'column', etiqueta: 'column' },
+  { valor: 'row', etiqueta: 'row' },
+];
+
+/**
+ * Opciones posibles para el reparto del eje principal.
+ * @type {Array<{ valor: string, etiqueta: string }>}
+ */
+const OPCIONES_JUSTIFICADO = [
+  { valor: 'flex-start', etiqueta: 'flex-start' },
+  { valor: 'center', etiqueta: 'center' },
+  { valor: 'space-between', etiqueta: 'space-between' },
+  { valor: 'space-around', etiqueta: 'space-around' },
+];
+
+/**
+ * Opciones posibles para la alineación del eje transversal.
+ * @type {Array<{ valor: string, etiqueta: string }>}
+ */
+const OPCIONES_ALINEACION = [
+  { valor: 'stretch', etiqueta: 'stretch' },
+  { valor: 'flex-start', etiqueta: 'flex-start' },
+  { valor: 'center', etiqueta: 'center' },
+  { valor: 'flex-end', etiqueta: 'flex-end' },
+];
+
+/**
+ * Código del mismo componente escrito con StyleSheet.create.
+ * Se muestra como primera opción de la tarjeta comparativa de NativeWind.
+ *
+ * @type {string}
+ */
+const CODIGO_TARJETA_STYLESHEET = `import { View, Text, StyleSheet } from 'react-native';
+
+export default function Fila() {
+  return (
+    <View style={styles.fila}>
+      <Text style={styles.titulo}>Hola</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fila: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 8 },
+  titulo: { fontSize: 18, fontWeight: 'bold', color: '#0f172a' },
+});`;
+
+/**
+ * El mismo componente escrito con NativeWind usando clases de Tailwind.
+ * NativeWind traduce cada className a estilos nativos en tiempo de compilación.
+ *
+ * @type {string}
+ */
+const CODIGO_TARJETA_NATIVEWIND = `import { View, Text } from 'react-native';
+
+// Se importa './global.css' una sola vez en app/_layout.js
+export default function Fila() {
+  return (
+    <View className="flex-row items-center p-4 gap-2">
+      <Text className="text-lg font-bold text-slate-900">Hola</Text>
+    </View>
+  );
+}
+
+// Instalación y configuración resumida:
+// npx expo install nativewind tailwindcss
+// tailwind.config.js -> presets: [require('nativewind/preset')], content: ['./app/**/*.{js,jsx}', './src/**/*.{js,jsx}']
+// global.css        -> @tailwind base; @tailwind components; @tailwind utilities;
+// metro.config.js   -> withNativeWind(config, { input: './global.css' })`;
+
+/**
+ * Fila de "chips" presionables para elegir un valor de estilo Flexbox.
+ *
+ * @param {object} props - Propiedades del componente.
+ * @param {string} props.etiqueta - Nombre de la propiedad (por ejemplo, `flexDirection`).
+ * @param {Array<{ valor: string, etiqueta: string }>} props.opciones - Valores disponibles.
+ * @param {string} props.valorActual - Opción seleccionada en este momento.
+ * @param {(valor: string) => void} props.alSeleccionar - Callback al pulsar una opción.
+ * @param {ReturnType<typeof useProgreso>['colores']} props.colores - Paleta activa.
+ * @returns {JSX.Element} Selector horizontal de opciones.
+ */
+function SelectorOpciones({
+  etiqueta,
+  opciones,
+  valorActual,
+  alSeleccionar,
+  colores,
+}) {
+  return (
+    <View style={styles.selector}>
+      <Text style={[styles.selectorEtiqueta, { color: colores.textoSecundario }]}>
+        {etiqueta}
+      </Text>
+
+      {/* Envolvemos las opciones para que bajen de línea si no caben en pantallas estrechas. */}
+      <View style={styles.opcionesFila}>
+        {opciones.map((opcion) => {
+          const activa = opcion.valor === valorActual;
+
+          return (
+            <Pressable
+              key={opcion.valor}
+              accessibilityRole="button"
+              accessibilityState={{ selected: activa }}
+              onPress={() => alSeleccionar(opcion.valor)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: activa
+                    ? colores.primario
+                    : colores.superficie,
+                  borderColor: activa ? colores.primario : colores.borde,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipTexto,
+                  {
+                    color: activa ? '#ffffff' : colores.textoSecundario,
+                  },
+                ]}
+              >
+                {opcion.etiqueta}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Ruta `/tema3/sample`: laboratorio visual de Flexbox.
  *
  * @returns {JSX.Element} Pantalla interactiva del Tema 3.
  */
@@ -30,77 +161,47 @@ export default function Tema3Sample() {
   // Paso 1: Paleta global para respetar el modo claro/oscuro.
   const { colores } = useProgreso();
 
-  // Paso 2: Hook que devuelve la ruta actual (por ejemplo, "/tema3/sample").
-  const rutaActual = usePathname();
+  // Paso 2: Estado de las tres propiedades Flexbox que vamos a experimentar.
+  //          Los valores iniciales coinciden con los que trae React Native por defecto.
+  const [direccion, setDireccion] = useState('column');
+  const [justificado, setJustificado] = useState('flex-start');
+  const [alineacion, setAlineacion] = useState('stretch');
 
-  // Paso 3: Nombre que enviaremos como parámetro de búsqueda a la pantalla de detalle.
-  const [nombreVisitante, setNombreVisitante] = useState('');
-
-  // Paso 4: Indica si el Stack tiene una pantalla anterior a la que volver.
-  //         Se calcula después del montaje porque el router imperativo todavía
-  //         no está disponible durante el primer render (especialmente en web).
-  const [puedeVolver, setPuedeVolver] = useState(false);
-
-  // Paso 5: Consultar el historial cuando el componente ya está montado.
-  useEffect(() => {
-    /**
-     * Comprueba si existe una pantalla anterior en la pila de navegación.
-     *
-     * @returns {void}
-     */
-    function comprobarHistorial() {
-      setPuedeVolver(router.canGoBack());
-    }
-
-    comprobarHistorial();
-  }, []);
+  // Paso 2b: Indica si la tarjeta de NativeWind muestra el código con className
+  //           (true) o el equivalente con StyleSheet (false).
+  const [usarNativeWind, setUsarNativeWind] = useState(false);
 
   /**
-   * Navega a `/tema3/detalle` usando el router imperativo y parámetros.
-   * Si el input está vacío enviamos un nombre por defecto para que el detalle
-   * siempre tenga algo que mostrar.
+   * Devuelve todos los controles a los valores por defecto de React Native.
    *
    * @returns {void}
    */
-  function navegarConPush() {
-    router.push({
-      pathname: '/tema3/detalle',
-      params: {
-        nombre: nombreVisitante.trim() || 'Estudiante anónimo',
-        origen: 'router.push()',
-      },
-    });
+  function restablecerFlexbox() {
+    setDireccion('column');
+    setJustificado('flex-start');
+    setAlineacion('stretch');
   }
 
-  /**
-   * Vuelve a la pantalla anterior del Stack (la teoría del Tema 3).
-   *
-   * @returns {void}
-   */
-  function volverAtras() {
-    router.back();
-  }
+  // Paso 3: Generar el código que corresponde a la selección actual.
+  //          Así el alumno ve la relación entre el control y `StyleSheet.create`.
+  const codigoActual = `const estilos = StyleSheet.create({
+  caja: {
+    height: 240,
+    padding: 12,
+    gap: 8,
+    flexDirection: '${direccion}',
+    justifyContent: '${justificado}',
+    alignItems: '${alineacion}',
+  },
+});`;
 
   return (
     <PantallaEjemplo
-      titulo="Navegación en acción"
-      descripcion="Prueba a navegar con router.push(), con un Link y con router.back(). Fíjate en cómo la ruta de la pantalla cambia."
+      titulo="Flexbox en tiempo real"
+      descripcion="Cambia las propiedades y observa cómo se recolocan las tres cajas. Por defecto React Native usa flexDirection: 'column'."
     >
-      {/* Tarjeta informativa con la ruta actual resuelta por Expo Router. */}
-      <View
-        style={[
-          styles.tarjeta,
-          { backgroundColor: colores.superficie, borderColor: colores.borde },
-        ]}
-      >
-        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Ruta actual
-        </Text>
-        <CajaCodigo codigo={`usePathname() → "${rutaActual}"`} />
-      </View>
-
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 1: router.push() con parámetros
+          TARJETA 1: Controles + previsualización
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -108,39 +209,66 @@ export default function Tema3Sample() {
           { backgroundColor: colores.superficie, borderColor: colores.borde },
         ]}
       >
-        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          1. router.push() + parámetros
-        </Text>
+        <SelectorOpciones
+          etiqueta="flexDirection (eje principal)"
+          opciones={OPCIONES_DIRECCION}
+          valorActual={direccion}
+          alSeleccionar={setDireccion}
+          colores={colores}
+        />
 
-        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Escribe un nombre y lo enviaremos a `/tema3/detalle` como parámetro
-          de búsqueda (`?nombre=...`).
-        </Text>
+        <SelectorOpciones
+          etiqueta="justifyContent (reparto del eje principal)"
+          opciones={OPCIONES_JUSTIFICADO}
+          valorActual={justificado}
+          alSeleccionar={setJustificado}
+          colores={colores}
+        />
 
-        <TextInput
+        <SelectorOpciones
+          etiqueta="alignItems (eje transversal)"
+          opciones={OPCIONES_ALINEACION}
+          valorActual={alineacion}
+          alSeleccionar={setAlineacion}
+          colores={colores}
+        />
+
+        {/* Zona de previsualización: aplicamos los estilos elegidos en caliente. */}
+        <View
           style={[
-            styles.input,
+            styles.zonaPreview,
             {
-              color: colores.textoPrincipal,
+              backgroundColor: colores.superficieSecundaria,
               borderColor: colores.borde,
-              backgroundColor: colores.fondo,
+              flexDirection: direccion,
+              justifyContent: justificado,
+              alignItems: alineacion,
             },
           ]}
-          placeholder="Ej. Laura"
-          placeholderTextColor={colores.textoSecundario}
-          value={nombreVisitante}
-          onChangeText={setNombreVisitante}
-          autoCapitalize="words"
-        />
+        >
+          {/* Cada caja lleva su propio color; el texto va dentro de <Text>. */}
+          <View style={[styles.caja, { backgroundColor: colores.primario }]}>
+            <Text style={styles.cajaTexto}>Caja A</Text>
+          </View>
+          <View style={[styles.caja, { backgroundColor: colores.exito }]}>
+            <Text style={styles.cajaTexto}>Caja B</Text>
+          </View>
+          <View style={[styles.caja, { backgroundColor: colores.advertencia }]}>
+            <Text style={styles.cajaTexto}>Caja C</Text>
+          </View>
+        </View>
 
-        <BotonAccion
-          titulo="Ir con router.push()"
-          onPress={navegarConPush}
-        />
+        <View style={styles.acciones}>
+          <BotonAccion
+            titulo="Restablecer valores por defecto"
+            tipo="secundario"
+            onPress={restablecerFlexbox}
+          />
+        </View>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 2: <Link> declarativo
+          TARJETA 2: Código generado dinámicamente
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -149,47 +277,50 @@ export default function Tema3Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          2. Componente Link (declarativo)
+          Código equivalente
         </Text>
 
-        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          {'<Link>'} funciona como un enlace web. Aquí usamos `asChild` para que el
-          elemento pulsable sea un {'<Pressable>'} y podamos darle estilo propio.
+        <CajaCodigo codigo={codigoActual} />
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 3: Sin unidades y sin herencia en cascada
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          Sin px y sin herencia
         </Text>
 
-        {/* `asChild` clona el hijo y le inyecta la acción de navegación. */}
-        <Link
-          href={{
-            pathname: '/tema3/detalle',
-            params: { nombre: 'Visitante de Link', origen: '<Link>' },
-          }}
-          asChild
-        >
-          <Pressable
-            accessibilityRole="link"
-            style={({ pressed }) => [
-              styles.enlace,
-              {
-                backgroundColor: colores.superficieSecundaria,
-                borderColor: colores.primario,
-                opacity: pressed ? 0.75 : 1,
-              },
+        {/* Aunque el View define color y fontSize, el <Text> NO los hereda. */}
+        <View style={styles.demoHerencia}>
+          <Text style={[styles.textoDemo, { color: colores.textoPrincipal }]}>
+            Este Text no hereda color ni tamaño del View que lo contiene.
+          </Text>
+          <Text
+            style={[
+              styles.textoDemo,
+              styles.textoDemoDestacado,
+              { color: colores.peligro },
             ]}
           >
-            <Text style={[styles.enlaceTexto, { color: colores.primario }]}>
-              Ir con {'<Link>'} →
-            </Text>
-          </Pressable>
-        </Link>
+            En cambio, este Text sí define color y tamaño propios.
+          </Text>
+        </View>
 
         <Text style={[styles.nota, { color: colores.textoSecundario }]}>
-          Tip: sin `asChild`, {'<Link>'} renderiza su contenido dentro de un
-          {'<Text>'}, ideal para enlaces simples de texto.
+          Recuerda: en React Native todo son números puros (`fontSize: 16`,
+          `padding: 20`) y las propiedades tipográficas deben aplicarse
+          directamente sobre cada {'<Text>'}.
         </Text>
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: router.back()
+          TARJETA 4: NativeWind (Tailwind CSS para React Native)
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -198,52 +329,99 @@ export default function Tema3Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          3. router.back()
+          OPTIONAL. NativeWind: Tailwind CSS en React Native
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Vuelve a la pantalla anterior del Stack, igual que el botón nativo de
-          la cabecera. El botón se desactiva si no hay historial.
+          NativeWind permite escribir clases de utilidad de Tailwind en el prop
+          className (flex-row, p-4, text-lg, font-bold...) en lugar de objetos
+          StyleSheet. Compara las dos formas de escribir el mismo componente:
         </Text>
 
-        <BotonAccion
-          titulo="Volver atrás"
-          tipo="secundario"
-          onPress={volverAtras}
-          deshabilitado={!puedeVolver}
-        />
-      </View>
+        {/* Chips para alternar entre StyleSheet y NativeWind. */}
+        <View style={styles.selector}>
+          <Text
+            style={[styles.selectorEtiqueta, { color: colores.textoSecundario }]}
+          >
+            Elige el enfoque para ver su código
+          </Text>
+          <View style={styles.opcionesFila}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: !usarNativeWind }}
+              onPress={() => setUsarNativeWind(false)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: !usarNativeWind
+                    ? colores.primario
+                    : colores.superficie,
+                  borderColor: !usarNativeWind
+                    ? colores.primario
+                    : colores.borde,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipTexto,
+                  {
+                    color: !usarNativeWind
+                      ? '#ffffff'
+                      : colores.textoSecundario,
+                  },
+                ]}
+              >
+                StyleSheet (nativo)
+              </Text>
+            </Pressable>
 
-      {/* ─────────────────────────────────────────────────────────────
-          TARJETA 4: Código de referencia
-          ───────────────────────────────────────────────────────────── */}
-      <View
-        style={[
-          styles.tarjeta,
-          { backgroundColor: colores.superficie, borderColor: colores.borde },
-        ]}
-      >
-        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          Código de referencia
-        </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: usarNativeWind }}
+              onPress={() => setUsarNativeWind(true)}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: usarNativeWind
+                    ? colores.primario
+                    : colores.superficie,
+                  borderColor: usarNativeWind ? colores.primario : colores.borde,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipTexto,
+                  {
+                    color: usarNativeWind
+                      ? '#ffffff'
+                      : colores.textoSecundario,
+                  },
+                ]}
+              >
+                NativeWind (className)
+              </Text>
+            </Pressable>
+          </View>
+        </View>
 
+        {/* Caja de código que cambia según el enfoque seleccionado. */}
         <CajaCodigo
-          codigo={`import { router, Link, usePathname } from 'expo-router';
-
-// Navegación imperativa con parámetros
-router.push({
-  pathname: '/tema3/detalle',
-  params: { nombre: 'Laura', origen: 'push' },
-});
-
-// Navegación declarativa
-<Link href="/tema3/detalle" asChild>
-  <Pressable><Text>Ir al detalle</Text></Pressable>
-</Link>
-
-// Volver atrás
-router.back();`}
+          codigo={
+            usarNativeWind
+              ? CODIGO_TARJETA_NATIVEWIND
+              : CODIGO_TARJETA_STYLESHEET
+          }
         />
+
+        <Text style={[styles.nota, { color: colores.textoSecundario }]}>
+          Para usar NativeWind hay que instalar las dependencias (npx expo
+          install nativewind tailwindcss), crear tailwind.config.js y global.css,
+          configurar metro.config.js con withNativeWind e importar global.css en
+          app/_layout.js. En este proyecto de apuntes mantenemos StyleSheet para
+          que veas la API nativa, pero puedes combinar className con style.
+        </Text>
       </View>
     </PantallaEjemplo>
   );
@@ -266,28 +444,69 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 12,
   },
-  input: {
-    borderWidth: 1,
+  selector: {
+    marginBottom: 12,
+  },
+  selectorEtiqueta: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  opcionesFila: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  chip: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    marginBottom: 12,
+    borderWidth: 1,
   },
-  enlace: {
-    paddingVertical: 15,
-    paddingHorizontal: 16,
+  chipTexto: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  zonaPreview: {
+    // Altura fija para ver con claridad cómo cambia el reparto del espacio.
+    height: 240,
+    padding: 12,
     borderRadius: 10,
-    borderWidth: 1.5,
-    alignItems: 'center',
+    borderWidth: 1,
+    gap: 8,
+    marginTop: 4,
+  },
+  caja: {
+    // Sin width fijo: así se aprecia el efecto de alignItems: 'stretch'.
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  cajaTexto: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  acciones: {
+    gap: 10,
+    marginTop: 14,
+  },
+  demoHerencia: {
+    gap: 8,
     marginBottom: 12,
   },
-  enlaceTexto: {
-    fontSize: 15,
+  textoDemo: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  textoDemoDestacado: {
+    fontSize: 17,
     fontWeight: 'bold',
   },
   nota: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 10,
   },
 });

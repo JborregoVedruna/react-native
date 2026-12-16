@@ -1,12 +1,12 @@
 /**
- * @fileoverview Pantalla de detalle del Tema 3 (`/tema3/detalle`).
+ * @fileoverview Pantalla de detalle del Tema 1 (`/tema1/detalle`).
  *
  * Es la pantalla de destino de las navegaciones del laboratorio. Su objetivo es
  * demostrar cómo leer los parámetros de la URL con `useLocalSearchParams()`.
  *
  * Ejemplos de URL que la abren:
- * - `/tema3/detalle?nombre=Laura&origen=router.push()`
- * - `/tema3/detalle?nombre=Visitante+de+Link&origen=%3CLink%3E`
+ * - `/tema1/detalle?nombre=Laura&origen=router.push()`
+ * - `/tema1/detalle?nombre=Visitante+de+Link&origen=%3CLink%3E`
  */
 
 import { View, Text, StyleSheet } from 'react-native';
@@ -17,11 +17,11 @@ import BotonAccion from '../../src/components/BotonAccion';
 import { useProgreso } from '../../src/context/ProgresoContext';
 
 /**
- * Ruta `/tema3/detalle`: muestra los parámetros recibidos y permite volver.
+ * Ruta `/tema1/detalle`: muestra los parámetros recibidos y permite volver.
  *
  * @returns {JSX.Element} Pantalla de detalle con los parámetros de la URL.
  */
-export default function Tema3Detalle() {
+export default function Tema1Detalle() {
   // Paso 1: Paleta global para respetar el modo claro/oscuro.
   const { colores } = useProgreso();
 
@@ -35,7 +35,7 @@ export default function Tema3Detalle() {
   const origen = String(parametros.origen ?? 'Desconocido');
 
   /**
-   * Vuelve a la pantalla que abrió este detalle (el laboratorio del Tema 3).
+   * Vuelve a la pantalla que abrió este detalle (el laboratorio del Tema 1).
    *
    * @returns {void}
    */
