@@ -68,7 +68,7 @@ export const TEMARIO = [
       {
         titulo: '5. Estructura del proyecto: app/ y src/',
         descripcion:
-          'La carpeta app/ contiene solo pantallas: cada archivo se convierte en una ruta. app/index.js es "/", app/tema1/index.js es "/tema1" y app/tema1/sample.js es "/tema1/sample". Todo lo que no es una pantalla (componentes reutilizables, hooks, contextos, datos y utilidades) se guarda en la carpeta src/, fuera de app/, para que Expo Router no lo trate como una URL. assets/ guarda iconos e imágenes, app.json concentra la configuración de la app (nombre, slug, icono, orientación, web...), package.json lista scripts y dependencias y node_modules/ contiene las librerías ya instaladas. Las carpetas ios/ y android/ no existen hasta que generas un build nativo (compilación continua). Cómo se enlazan las rutas y qué papel juega app/_layout.js se explica a fondo en el Tema 1.',
+          'La carpeta app/ contiene solo pantallas: cada archivo se convierte en una ruta. app/index.js es "/", app/tema1/index.js es "/tema1" y app/tema1/sample.js es "/tema1/sample".  Cómo se enlazan las rutas y qué papel juega app/_layout.js se explica a fondo en el Tema 1. Todo lo que no es una pantalla (componentes reutilizables, hooks, contextos, datos y utilidades) se guarda en la carpeta src/, fuera de app/, para que Expo Router no lo trate como una URL. assets/ guarda iconos e imágenes, app.json concentra la configuración de la app (nombre, slug, icono, orientación, web...), package.json lista scripts y dependencias y node_modules/ contiene las librerías ya instaladas. Las carpetas ios/ y android/ no existen hasta que generas un build nativo (compilación continua).',
       },
       {
         titulo: '6. Dependencias clave del temario',
