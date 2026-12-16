@@ -2,7 +2,7 @@
  * @fileoverview Layout raíz de Expo Router (`app/_layout.js`).
  * Configura los proveedores globales (GestureHandlerRootView,
  * QueryClientProvider, SafeAreaProvider y ProgresoProvider), la barra de estado
- * (StatusBar) y el navegador tipo pila (Stack) para todas las rutas.
+ * (StatusBar) y el Stack, la pila de pantallas compartida por todas las rutas.
  */
 
 import { Stack } from 'expo-router';
@@ -35,11 +35,11 @@ const clienteConsultas = new QueryClient({
 });
 
 /**
- * Componente interno que configura el navegador Stack leyendo el tema claro/oscuro
- * desde `ProgresoContext`.
+ * Componente interno que configura el Stack (la pila de pantallas) leyendo el
+ * tema claro/oscuro desde `ProgresoContext`.
  * Se separa de `RootLayout` porque `useProgreso()` debe ejecutarse dentro de `ProgresoProvider`.
  *
- * @returns {JSX.Element} Navegador Stack con todas las pantallas registradas.
+ * @returns {JSX.Element} Stack con todas las pantallas registradas.
  */
 function StackNavegacion() {
   // Paso 1: Leer el modo oscuro y los colores globales para estilizar la barra superior.
@@ -50,7 +50,7 @@ function StackNavegacion() {
       {/* Paso 2: Ajustar el color de los iconos del sistema (hora, batería) según el tema */}
       <StatusBar style="light" backgroundColor={colores.headerFondo} />
 
-      {/* Paso 3: Configurar el Stack Navigator con opciones comunes para todas las cabeceras */}
+      {/* Paso 3: Configurar el Stack con opciones comunes para todas las cabeceras */}
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colores.headerFondo },

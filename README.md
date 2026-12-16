@@ -103,7 +103,7 @@ Aparece un código QR. En Android lo escaneas desde la app **Expo Go**; en iPhon
 ```text
 TemarioReactNative/
 ├── app/                  # Rutas de Expo Router (cada archivo = una URL)
-│   ├── _layout.js        # Stack y proveedores globales
+│   ├── _layout.js        # Envoltorio de todas las rutas: Stack
 │   └── index.js          # Ruta "/" (pantalla inicial)
 ├── assets/               # Icono, splash e imágenes
 ├── app.json              # Nombre, icono, orientación, web...
@@ -111,7 +111,13 @@ TemarioReactNative/
 └── node_modules/         # Librerías instaladas
 ```
 
-La carpeta `app/` define las rutas: `app/_layout.js` configura el navegador Stack, `app/index.js` es la ruta `/` y cada archivo o subcarpeta es una pantalla nueva. Las carpetas `ios/` y `android/` no existen hasta que generas un build nativo (compilación continua); nunca se crean ni editan a mano.
+La carpeta `app/` define las rutas: cada archivo es una URL. `app/index.js` es la ruta `/`, `app/tema1/index.js` es `/tema1` y `app/tema1/sample.js` es `/tema1/sample`.
+
+`app/_layout.js` **no es una pantalla ni tiene URL propia**: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara `<Stack>`, el componente de Expo Router que **apila las pantallas como una barra de cartas**: dibuja la cabecera con el título y el botón «Atrás», anima la transición al entrar y salir y hace que todas las pantallas compartan ese mismo marco sin repetir código. En ese archivo también se montan los proveedores globales (tema claro/oscuro, caché de la API, gestos).
+
+> ⚠️ Cuando la documentación de React Navigation habla de un *navigator* («navegador»), **no se refiere al navegador web** (Chrome, Safari), sino al componente que gestiona la navegación entre pantallas: el `Stack`, las `Tabs` o el `Drawer`.
+
+Las carpetas `ios/` y `android/` no existen hasta que generas un build nativo (compilación continua); nunca se crean ni editan a mano.
 
 ### 6. Dependencias clave del temario
 
@@ -337,7 +343,7 @@ En móvil las pantallas se apilan una encima de otra (**Stack**) o se alternan c
 
 ```text
 app/
- ├── _layout.js          <-- Configura el navegador Stack (cabeceras y botón "Atrás")
+ ├── _layout.js          <-- Envoltorio de rutas: declara el Stack (cabecera y botón "Atrás")
  ├── index.js            <-- Ruta: "/" (Bienvenida + Índice de temas)
  └── tema1/
       ├── index.js       <-- Ruta: "/tema1" (Teoría del Tema 1)
@@ -349,7 +355,7 @@ El archivo `app/index.js` corresponde a `/`. Un archivo `app/tema1/index.js` res
 
 ### 2. Configuración global en `_layout.js`
 
-El componente `<Stack>` en `app/_layout.js` define la barra superior común, colores de cabecera y el botón nativo de volver atrás. En nuestro proyecto también envuelve la app con los proveedores globales (ver Temas 5, 6 y 9):
+`app/_layout.js` no es una pantalla: es el envoltorio que rodea a todas las rutas. El componente `<Stack>` que se declara dentro crea la pila de pantallas y define la barra superior común, los colores de cabecera y el botón nativo de volver atrás. Como el `_layout` envuelve a todas las rutas, cada pantalla hereda esa cabecera sin repetir código. En nuestro proyecto también envuelve la app con los proveedores globales (ver Temas 5, 6 y 9):
 
 ```jsx
 import { Stack } from 'expo-router';
@@ -497,7 +503,7 @@ Regla práctica: si el dato no debe aparecer en texto plano si alguien accede al
 
 ### 4. Estado global con `useContext`
 
-No necesitas librerías complejas: `createContext` + un Provider en la raíz + un hook personalizado (`useProgreso`) permiten compartir el progreso de temas y el modo claro/oscuro con cualquier pantalla sin pasar props entre navegadores. El estado en memoria es inmediato y la persistencia se hace en paralelo al modificarlo.
+No necesitas librerías complejas: `createContext` + un Provider en la raíz + un hook personalizado (`useProgreso`) permiten compartir el progreso de temas y el modo claro/oscuro con cualquier pantalla sin pasar props de pantalla en pantalla. El estado en memoria es inmediato y la persistencia se hace en paralelo al modificarlo.
 
 ### 5. Patrón: leer al montar y guardar al cambiar
 

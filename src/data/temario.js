@@ -68,7 +68,7 @@ export const TEMARIO = [
       {
         titulo: '5. Estructura de un proyecto Expo Router',
         descripcion:
-          'La carpeta app/ define las rutas: app/_layout.js configura el navegador Stack, app/index.js es la ruta "/" y cada archivo o subcarpeta es una pantalla nueva. assets/ guarda iconos e imágenes, app.json concentra la configuración de la app (nombre, slug, icono, orientación, web...), package.json lista scripts y dependencias y node_modules/ contiene las librerías ya instaladas. Las carpetas ios/ y android/ no existen hasta que generas un build nativo (compilación continua).',
+          'La carpeta app/ define las rutas: cada archivo es una URL (app/index.js es "/" y app/tema1/index.js es "/tema1"). El archivo app/_layout.js no es una pantalla ni tiene URL propia: es el envoltorio que se renderiza alrededor de todas las rutas. Dentro se declara el componente <Stack>, que apila las pantallas una encima de otra como una barra de cartas, dibuja la cabecera con el título y el botón de volver atrás y anima la transición al entrar y salir; como está en el _layout, todas las pantallas comparten ese marco sin repetir código. En ese mismo archivo se montan los proveedores globales (tema claro/oscuro, caché de la API, gestos). Aviso: el "navegador" o navigator del que habla la documentación no es el navegador web (Chrome, Safari), sino el componente que controla la navegación entre pantallas. assets/ guarda iconos e imágenes, app.json concentra la configuración de la app (nombre, slug, icono, orientación, web...), package.json lista scripts y dependencias y node_modules/ contiene las librerías ya instaladas. Las carpetas ios/ y android/ no existen hasta que generas un build nativo (compilación continua).',
       },
       {
         titulo: '6. Dependencias clave del temario',
@@ -308,7 +308,7 @@ npx expo start
       {
         titulo: '2. Configuración global en _layout.js',
         descripcion:
-          'El componente <Stack> en app/_layout.js define la barra superior común, colores de cabecera y el botón nativo de volver atrás.',
+          'app/_layout.js no es una pantalla: es el envoltorio que rodea a todas las rutas. El componente <Stack> que se declara dentro crea la pila de pantallas y define la barra superior común, los colores de cabecera y el botón nativo de volver atrás; como el _layout envuelve a todas las rutas, cada pantalla hereda esa cabecera sin repetir código.',
       },
       {
         titulo: '3. Navegación imperativa y declarativa',
@@ -355,7 +355,7 @@ router.back();
       {
         titulo: '4. Estado global con useContext',
         descripcion:
-          'No necesitas librerías complejas: createContext + un Provider en la raíz + un hook personalizado (useProgreso) permiten compartir el progreso de temas y el modo claro/oscuro con cualquier pantalla sin pasar props entre navegadores. El estado en memoria es inmediato y la persistencia se hace en paralelo al modificarlo.',
+          'No necesitas librerías complejas: createContext + un Provider en la raíz + un hook personalizado (useProgreso) permiten compartir el progreso de temas y el modo claro/oscuro con cualquier pantalla sin pasar props de pantalla en pantalla. El estado en memoria es inmediato y la persistencia se hace en paralelo al modificarlo.',
       },
       {
         titulo: '5. Patrón: leer al montar y guardar al cambiar',

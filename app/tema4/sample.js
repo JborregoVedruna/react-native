@@ -452,7 +452,7 @@ export default function Tema4Sample() {
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
           El progreso del temario y el modo claro/oscuro viven en
           `ProgresoContext` y se persisten con AsyncStorage. Desde esta pantalla
-          lo leemos y modificamos sin pasar props entre navegadores:
+          lo leemos y modificamos sin pasar props de pantalla en pantalla:
         </Text>
 
         <Text style={[styles.contadorGlobal, { color: colores.textoPrincipal }]}>

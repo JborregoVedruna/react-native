@@ -199,7 +199,7 @@ const DEPENDENCIAS_CLAVE = [
  */
 const ESTRUCTURA_PROYECTO = `TemarioReactNative/
 ├── app/                  # Rutas de Expo Router (cada archivo = una URL)
-│   ├── _layout.js        # Stack y proveedores globales
+│   ├── _layout.js        # Envoltorio de rutas: Stack + proveedores
 │   └── index.js          # Ruta "/" (pantalla inicial)
 ├── assets/               # Icono, splash e imágenes
 ├── app.json              # Nombre, icono, orientación, web...
@@ -509,7 +509,10 @@ export default function Tema0Sample() {
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
-          Expo Router usa la carpeta app/ como tabla de rutas. package.json
+          Expo Router usa la carpeta app/ como tabla de rutas: cada archivo es
+          una URL. El archivo _layout.js no es una pantalla, es el envoltorio
+          común que se dibuja alrededor de todas: dentro se declara el Stack,
+          la pila de pantallas con su cabecera y su botón Atrás. package.json
           arranca con main: "expo-router/entry"; las carpetas ios/ y android/ no
           existen hasta que compilas un binario nativo.
         </Text>
