@@ -1,15 +1,18 @@
 /**
  * @fileoverview Laboratorio interactivo del Tema 4 (`/tema4/sample`).
  *
- * Dos demostraciones prácticas de persistencia local:
+ * Tres demostraciones prácticas de persistencia local:
  * 1. Guardar, leer y borrar un apunte con `AsyncStorage` (el "localStorage" móvil).
- * 2. Leer y modificar el estado global del curso mediante `useProgreso()`
+ * 2. Comparar AsyncStorage con `expo-secure-store` y guardar, leer y borrar un
+ *    token sensible con Secure Store (solo Android/iOS; en web se avisa).
+ * 3. Leer y modificar el estado global del curso mediante `useProgreso()`
  *    (`useContext` + persistencia en AsyncStorage).
  */
 
 import { useEffect, useState } from 'react';
-import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { Platform, View, Text, TextInput, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import PantallaEjemplo from '../../src/components/PantallaEjemplo';
 import CajaCodigo from '../../src/components/CajaCodigo';
 import BotonAccion from '../../src/components/BotonAccion';
@@ -23,6 +26,53 @@ import { TEMARIO } from '../../src/data/temario';
  * @type {string}
  */
 const CLAVE_APUNTE_DEMO = '@tema4_apunte_demo';
+
+/**
+ * Clave del token de ejemplo en Expo Secure Store.
+ * Las claves de Secure Store solo admiten letras, números, ".", "-" y "_",
+ * así que no puede llevar el prefijo "@" que usa AsyncStorage.
+ *
+ * @type {string}
+ */
+const CLAVE_TOKEN_DEMO = 'tema4_token_demo';
+
+/**
+ * Comparativa breve entre AsyncStorage y Expo Secure Store.
+ * Se muestra en la tarjeta 2 para decidir qué almacén usar según el dato.
+ *
+ * @type {Array<{
+ *   criterio: string,
+ *   asyncStorage: string,
+ *   secureStore: string
+ * }>}
+ */
+const COMPARATIVA_ALMACENAMIENTO = [
+  {
+    criterio: 'Qué guardar',
+    asyncStorage: 'Progreso, preferencias, apuntes y caché sencilla',
+    secureStore: 'Tokens JWT, contraseñas, claves API y otros secretos',
+  },
+  {
+    criterio: 'Cifrado',
+    asyncStorage: 'No: el contenido queda en texto plano',
+    secureStore: 'Sí: Keystore en Android y Keychain en iOS',
+  },
+  {
+    criterio: 'Plataformas',
+    asyncStorage: 'Android, iOS y web',
+    secureStore: 'Android, iOS y tvOS (no web)',
+  },
+  {
+    criterio: 'Tamaño',
+    asyncStorage: 'Sin límite práctico para textos y JSON',
+    secureStore: 'Valores pequeños (unos 2 KB recomendados)',
+  },
+  {
+    criterio: 'Cuándo usar',
+    asyncStorage: 'El dato no es sensible si alguien accede al almacenamiento',
+    secureStore: 'El dato debe quedar cifrado en el dispositivo',
+  },
+];
 
 /**
  * Ruta `/tema4/sample`: laboratorio de persistencia y contexto global.
@@ -46,7 +96,19 @@ export default function Tema4Sample() {
   // Paso 4: Bandera para mostrar "Leyendo..." mientras AsyncStorage responde.
   const [cargandoApunte, setCargandoApunte] = useState(true);
 
-  // Paso 5: Al montar la pantalla, leer el apunte persistido en el teléfono.
+  // Paso 5: Token de ejemplo para la demostración de Expo Secure Store.
+  const [tokenDemo, setTokenDemo] = useState('');
+
+  // Paso 6: Último token cifrado que hay en Secure Store (`null` si no existe).
+  const [tokenGuardado, setTokenGuardado] = useState(null);
+
+  // Paso 7: Bandera de carga mientras Secure Store responde.
+  const [cargandoToken, setCargandoToken] = useState(true);
+
+  // Paso 8: Secure Store no tiene implementación web; en web mostramos un aviso.
+  const secureStoreDisponible = Platform.OS !== 'web';
+
+  // Paso 9: Al montar la pantalla, leer el apunte persistido en el teléfono.
   useEffect(() => {
     /**
      * Lee de forma asíncrona el apunte guardado en AsyncStorage.
@@ -70,6 +132,40 @@ export default function Tema4Sample() {
 
     cargarApunte();
   }, []);
+
+  // Paso 10: Al montar, comprobar si Secure Store está disponible y leer el token.
+  useEffect(() => {
+    /**
+     * Consulta `isAvailableAsync` y recupera el token cifrado si existe.
+     * En web se omite la llamada porque Secure Store no está implementado.
+     *
+     * @returns {Promise<void>} Promesa que se resuelve al terminar la lectura.
+     */
+    async function cargarToken() {
+      if (!secureStoreDisponible) {
+        // En web no hay Secure Store: terminamos la carga sin llamar a la API.
+        setCargandoToken(false);
+        return;
+      }
+
+      try {
+        const disponible = await SecureStore.isAvailableAsync();
+        if (!disponible) return;
+
+        const valorGuardado = await SecureStore.getItemAsync(CLAVE_TOKEN_DEMO);
+        setTokenGuardado(valorGuardado);
+        setTokenDemo(valorGuardado ?? '');
+      } catch (error) {
+        // Un fallo de Secure Store (por ejemplo, un valor inválido) no rompe la UI.
+        console.warn('No se pudo leer el token de Secure Store:', error);
+      } finally {
+        // En nativo terminamos la carga tanto si hay token como si no.
+        setCargandoToken(false);
+      }
+    }
+
+    cargarToken();
+  }, [secureStoreDisponible]);
 
   /**
    * Guarda el apunte escrito en AsyncStorage (o lo borra si el input está vacío).
@@ -111,7 +207,69 @@ export default function Tema4Sample() {
     }
   }
 
-  // Paso 6: Calcular el progreso global del temario a partir del contexto.
+  /**
+   * Guarda el token en Secure Store o lo borra si el input está vacío.
+   * Solo se ejecuta en Android/iOS: en web Secure Store no existe.
+   *
+   * @returns {Promise<void>} Promesa que se resuelve al terminar la escritura.
+   */
+  async function guardarToken() {
+    if (!secureStoreDisponible) return;
+
+    const tokenLimpio = tokenDemo.trim();
+
+    try {
+      if (tokenLimpio.length === 0) {
+        // Un token vacío equivale a borrar el secreto guardado.
+        await SecureStore.deleteItemAsync(CLAVE_TOKEN_DEMO);
+        setTokenGuardado(null);
+        return;
+      }
+
+      // Secure Store también trabaja con strings.
+      await SecureStore.setItemAsync(CLAVE_TOKEN_DEMO, tokenLimpio);
+      setTokenGuardado(tokenLimpio);
+      setTokenDemo(tokenLimpio);
+    } catch (error) {
+      console.warn('No se pudo guardar el token en Secure Store:', error);
+    }
+  }
+
+  /**
+   * Lee el token cifrado de Secure Store y lo refleja en la interfaz.
+   *
+   * @returns {Promise<void>} Promesa que se resuelve al terminar la lectura.
+   */
+  async function leerToken() {
+    if (!secureStoreDisponible) return;
+
+    try {
+      const valorGuardado = await SecureStore.getItemAsync(CLAVE_TOKEN_DEMO);
+      setTokenGuardado(valorGuardado);
+      if (valorGuardado) setTokenDemo(valorGuardado);
+    } catch (error) {
+      console.warn('No se pudo leer el token de Secure Store:', error);
+    }
+  }
+
+  /**
+   * Elimina definitivamente el token de Secure Store y limpia la interfaz.
+   *
+   * @returns {Promise<void>} Promesa que se resuelve al terminar el borrado.
+   */
+  async function borrarToken() {
+    if (!secureStoreDisponible) return;
+
+    try {
+      await SecureStore.deleteItemAsync(CLAVE_TOKEN_DEMO);
+      setTokenGuardado(null);
+      setTokenDemo('');
+    } catch (error) {
+      console.warn('No se pudo borrar el token de Secure Store:', error);
+    }
+  }
+
+  // Paso 11: Calcular el progreso global del temario a partir del contexto.
   const totalTemas = TEMARIO.length;
   const temasEstudiados = TEMARIO.filter(
     (tema) => temasCompletados[tema.id]
@@ -120,8 +278,8 @@ export default function Tema4Sample() {
 
   return (
     <PantallaEjemplo
-      titulo="Persistencia local"
-      descripcion="Escribe un apunte, ciérralo y vuelve a entrar en la app: seguirá guardado. Además verás cómo el progreso del curso se comparte entre todas las pantallas con useContext."
+      titulo="Persistencia local y datos seguros"
+      descripcion="Escribe un apunte con AsyncStorage, guarda un token cifrado con Secure Store y comprueba cómo el progreso del curso se comparte entre todas las pantallas con useContext."
     >
       {/* ─────────────────────────────────────────────────────────────
           TARJETA 1: AsyncStorage
@@ -178,7 +336,7 @@ export default function Tema4Sample() {
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 2: Estado global con useContext
+          TARJETA 2: Expo Secure Store (datos sensibles)
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -187,7 +345,108 @@ export default function Tema4Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          2. Estado global con useContext
+          2. Expo Secure Store (datos sensibles)
+        </Text>
+
+        <Text style={[styles.texto, { color: colores.textoSecundario }]}>
+          AsyncStorage no cifra nada: sirve para progreso, ajustes y apuntes.
+          Para tokens JWT, contraseñas o claves API usa Secure Store, que cifra
+          cada valor con el Keystore de Android o el Keychain de iOS. Comparativa:
+        </Text>
+
+        {/* Tabla breve de decisión entre los dos almacenes. */}
+        {COMPARATIVA_ALMACENAMIENTO.map((fila) => (
+          <View
+            key={fila.criterio}
+            style={[styles.filaComparativa, { borderColor: colores.borde }]}
+          >
+            <Text
+              style={[
+                styles.comparativaCriterio,
+                { color: colores.textoPrincipal },
+              ]}
+            >
+              {fila.criterio}
+            </Text>
+            <Text
+              style={[
+                styles.comparativaValor,
+                { color: colores.textoSecundario },
+              ]}
+            >
+              AsyncStorage: {fila.asyncStorage}
+            </Text>
+            <Text
+              style={[styles.comparativaValor, { color: colores.primario }]}
+            >
+              Secure Store: {fila.secureStore}
+            </Text>
+          </View>
+        ))}
+
+        <TextInput
+          style={[
+            styles.inputToken,
+            {
+              color: colores.textoPrincipal,
+              borderColor: colores.borde,
+              backgroundColor: colores.fondo,
+            },
+          ]}
+          placeholder="Token de ejemplo (ej. eyJhbGciOi...)"
+          placeholderTextColor={colores.textoSecundario}
+          value={tokenDemo}
+          onChangeText={setTokenDemo}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+
+        <View style={styles.acciones}>
+          <BotonAccion
+            titulo="🔐 Guardar token cifrado"
+            tipo="exito"
+            onPress={guardarToken}
+            deshabilitado={
+              !secureStoreDisponible || tokenDemo.trim().length === 0
+            }
+          />
+          <BotonAccion
+            titulo="🔎 Leer token"
+            tipo="secundario"
+            onPress={leerToken}
+            deshabilitado={!secureStoreDisponible || cargandoToken}
+          />
+          <BotonAccion
+            titulo="🗑️ Borrar token"
+            tipo="peligro"
+            onPress={borrarToken}
+            deshabilitado={!secureStoreDisponible || tokenGuardado === null}
+          />
+        </View>
+
+        {/* Estado del token y aviso específico para la versión web. */}
+        <Text style={[styles.estado, { color: colores.textoSecundario }]}>
+          {!secureStoreDisponible
+            ? '⚠️ Secure Store no está disponible en web: pruébalo en Android o iOS con Expo Go.'
+            : cargandoToken
+              ? 'Leyendo Secure Store...'
+              : tokenGuardado
+                ? '🔐 Token guardado y cifrado en el dispositivo.'
+                : '⏳ No hay ningún token guardado todavía.'}
+        </Text>
+      </View>
+
+      {/* ─────────────────────────────────────────────────────────────
+          TARJETA 3: Estado global con useContext
+          ───────────────────────────────────────────────────────────── */}
+      <View
+        style={[
+          styles.tarjeta,
+          { backgroundColor: colores.superficie, borderColor: colores.borde },
+        ]}
+      >
+        <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
+          3. Estado global con useContext
         </Text>
 
         <Text style={[styles.texto, { color: colores.textoSecundario }]}>
@@ -212,7 +471,7 @@ export default function Tema4Sample() {
       </View>
 
       {/* ─────────────────────────────────────────────────────────────
-          TARJETA 3: Código de referencia
+          TARJETA 4: Código de referencia
           ───────────────────────────────────────────────────────────── */}
       <View
         style={[
@@ -221,11 +480,12 @@ export default function Tema4Sample() {
         ]}
       >
         <Text style={[styles.tarjetaTitulo, { color: colores.textoPrincipal }]}>
-          3. Código de referencia
+          4. Código de referencia
         </Text>
 
         <CajaCodigo
           codigo={`import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
 // Leer (es asíncrono, devuelve Promise<string | null>)
 const valor = await AsyncStorage.getItem('@tema4_apunte_demo');
@@ -242,6 +502,14 @@ const [progreso, modo] = await Promise.all([
   AsyncStorage.getItem('@temario_rn_progreso'),
   AsyncStorage.getItem('@temario_rn_modo_oscuro'),
 ]);
+
+// Expo Secure Store: datos sensibles cifrados (solo Android/iOS)
+await SecureStore.setItemAsync('tema4_token_demo', 'eyJhbGciOiJIUzI1Ni...');
+const token = await SecureStore.getItemAsync('tema4_token_demo');
+await SecureStore.deleteItemAsync('tema4_token_demo');
+
+// Comprobar disponibilidad (false en web)
+const disponible = await SecureStore.isAvailableAsync();
 
 // Estado global con useContext: Provider en app/_layout.js
 const ProgresoContext = createContext(null);
@@ -301,6 +569,29 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 15,
     marginBottom: 12,
+  },
+  inputToken: {
+    minHeight: 46,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    marginTop: 12,
+    marginBottom: 12,
+  },
+  filaComparativa: {
+    borderTopWidth: 1,
+    paddingVertical: 8,
+    gap: 2,
+  },
+  comparativaCriterio: {
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  comparativaValor: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   acciones: {
     gap: 10,

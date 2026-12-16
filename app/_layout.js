@@ -109,7 +109,7 @@ function StackNavegacion() {
           options={{ title: 'Detalle con parámetros' }}
         />
 
-        {/* Tema 4: Persistencia local (AsyncStorage + useContext) */}
+        {/* Tema 4: Persistencia local (AsyncStorage, SecureStore y useContext) */}
         <Stack.Screen
           name="tema4/index"
           options={{ title: 'Tema 4: Persistencia' }}

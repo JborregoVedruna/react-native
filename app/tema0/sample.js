@@ -68,10 +68,10 @@ cd TemarioReactNative
     lugar: 'Terminal (dentro del proyecto)',
     comando: `npx expo install expo-router react-native-safe-area-context react-native-screens \\
   expo-linking expo-constants expo-status-bar \\
-  @react-native-async-storage/async-storage @tanstack/react-query \\
+  @react-native-async-storage/async-storage expo-secure-store @tanstack/react-query \\
   react-native-reanimated react-native-worklets react-native-gesture-handler`,
     detalle:
-      'Usa SIEMPRE npx expo install en lugar de npm install a ciegas: Expo mira tu versión exacta de SDK y elige la versión compatible de cada librería nativa. Aquí instalamos navegación y área segura, almacenamiento local, TanStack Query y animaciones con gestos. En el explorador de la tarjeta 3 puedes ver cada grupo por separado.',
+      'Usa SIEMPRE npx expo install en lugar de npm install a ciegas: Expo mira tu versión exacta de SDK y elige la versión compatible de cada librería nativa. Aquí instalamos navegación y área segura, almacenamiento local y seguro, TanStack Query y animaciones con gestos. En el explorador de la tarjeta 3 puedes ver cada grupo por separado.',
     comprobacion:
       'Al terminar, las librerías aparecen en la sección dependencies de package.json y no hay avisos de versiones incompatibles.',
   },
@@ -147,6 +147,14 @@ const DEPENDENCIAS_CLAVE = [
     paraQue:
       'Guardar pares clave-valor de forma persistente en el dispositivo (progreso del curso, apuntes, preferencia de modo oscuro). Es el equivalente asíncrono a localStorage.',
     comando: 'npx expo install @react-native-async-storage/async-storage',
+  },
+  {
+    id: 'secure-store',
+    nombre: 'expo-secure-store',
+    tema: 'Tema 4',
+    paraQue:
+      'Guardar datos sensibles (tokens JWT, contraseñas, claves API) cifrados en el Keychain de iOS o el Keystore de Android. No está disponible en web y está pensado para valores pequeños.',
+    comando: 'npx expo install expo-secure-store',
   },
   {
     id: 'query',

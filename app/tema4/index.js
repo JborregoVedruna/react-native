@@ -2,7 +2,8 @@
  * @fileoverview Pantalla de teoría del Tema 4 (`/tema4`).
  *
  * Reutiliza `TemaTeoriaLayout` con la teoría de persistencia local
- * (AsyncStorage) y estado global persistido con `useContext`.
+ * (AsyncStorage para datos simples, Expo Secure Store para datos sensibles
+ * y estado global persistido con `useContext`).
  */
 
 import TemaTeoriaLayout from '../../src/components/TemaTeoriaLayout';

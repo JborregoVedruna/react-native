@@ -8,7 +8,7 @@
  * - Tema 1: Componentes nativos (Web vs. Nativo).
  * - Tema 2: Estilos, Flexbox y NativeWind.
  * - Tema 3: Navegación con Expo Router.
- * - Tema 4: Persistencia local (AsyncStorage + useContext).
+ * - Tema 4: Persistencia local (AsyncStorage, SecureStore y useContext).
  * - Tema 5: TanStack Query (React Query).
  * - Tema 6: Área segura, teclado y ciclo de vida (AppState).
  * - Tema 7: Compilación local de la app (APK para el móvil; publicación OPTIONAL).
@@ -73,7 +73,7 @@ export const TEMARIO = [
       {
         titulo: '6. Dependencias clave del temario',
         descripcion:
-          'Navegación y sistema: expo-router, react-native-screens, react-native-safe-area-context, expo-linking, expo-constants y expo-status-bar. Almacenamiento local: @react-native-async-storage/async-storage. Datos de API: @tanstack/react-query. Animaciones y gestos: react-native-reanimated, react-native-worklets y react-native-gesture-handler. Estilos con Tailwind (opcional): nativewind y tailwindcss. Web: react-dom, react-native-web y @expo/metro-runtime. Cada una se explica en su tema correspondiente.',
+          'Navegación y sistema: expo-router, react-native-screens, react-native-safe-area-context, expo-linking, expo-constants y expo-status-bar. Almacenamiento local: @react-native-async-storage/async-storage. Almacenamiento seguro de datos sensibles: expo-secure-store. Datos de API: @tanstack/react-query. Animaciones y gestos: react-native-reanimated, react-native-worklets y react-native-gesture-handler. Estilos con Tailwind (opcional): nativewind y tailwindcss. Web: react-dom, react-native-web y @expo/metro-runtime. Cada una se explica en su tema correspondiente.',
       },
       {
         titulo: 'OPTIONAL. Emulador de Android con Android Studio (AVD)',
@@ -97,7 +97,7 @@ cd TemarioReactNative
 # 3) Instalar las dependencias clave (expo elige versiones compatibles)
 npx expo install expo-router react-native-safe-area-context react-native-screens \\
   expo-linking expo-constants expo-status-bar \\
-  @react-native-async-storage/async-storage @tanstack/react-query \\
+  @react-native-async-storage/async-storage expo-secure-store @tanstack/react-query \\
   react-native-reanimated react-native-worklets react-native-gesture-handler
 
 # 4) Arrancar el servidor de desarrollo
@@ -332,29 +332,41 @@ router.back();
     numero: 4,
     ruta: '/tema4',
     rutaSample: '/tema4/sample',
-    titulo: 'Tema 4: Persistencia Local',
-    subtitulo: 'AsyncStorage y estado global persistido con useContext',
+    titulo: 'Tema 4: Persistencia Local (AsyncStorage y SecureStore)',
+    subtitulo: 'AsyncStorage para datos simples, SecureStore para datos sensibles y estado global con useContext',
     resumen:
-      'En móvil no existe window.localStorage. Para guardar datos simples que sobrevivan al cierre de la app usamos AsyncStorage, un almacén clave-valor asíncrono del dispositivo. Lo combinamos con useContext y useState para compartir el progreso del curso y la preferencia de tema claro/oscuro entre todas las pantallas y persistir cada cambio.',
+      'En móvil no existe window.localStorage. Para guardar datos simples que sobrevivan al cierre de la app usamos AsyncStorage, un almacén clave-valor asíncrono del dispositivo. Para datos sensibles (tokens JWT, contraseñas, claves API) usamos expo-secure-store, que los cifra en el Keychain de iOS y el Keystore de Android. Lo combinamos con useContext y useState para compartir el progreso del curso y la preferencia de tema claro/oscuro entre todas las pantallas y persistir cada cambio.',
     conceptosClave: [
       {
         titulo: '1. AsyncStorage (el equivalente a localStorage)',
         descripcion:
-          'Funciona de forma asíncrona: getItem, setItem y removeItem devuelven Promesas, así que se usan con async/await o .then(). Solo guarda strings; para objetos o listas hay que convertirlos con JSON.stringify al guardar y JSON.parse al leer. Usa claves con prefijo propio (por ejemplo @tema4_apunte_demo) para no chocar con otras partes de la app, envuelve las llamadas en try/catch y recuerda que no es cifrado: para tokens o contraseñas se usa expo-secure-store.',
+          'Funciona de forma asíncrona: getItem, setItem y removeItem devuelven Promesas, así que se usan con async/await o .then(). Solo guarda strings; para objetos o listas hay que convertirlos con JSON.stringify al guardar y JSON.parse al leer. Usa claves con prefijo propio (por ejemplo @tema4_apunte_demo) para no chocar con otras partes de la app y envuelve las llamadas en try/catch. No cifra los datos: úsalo para progreso, preferencias y apuntes, nunca para credenciales.',
       },
       {
-        titulo: '2. Estado global con useContext',
+        titulo: '2. Expo Secure Store: datos sensibles cifrados',
+        descripcion:
+          'Instala la librería con "npx expo install expo-secure-store" (ya viene incluida en Expo Go). Guarda pares clave-valor de forma asíncrona con SecureStore.setItemAsync, getItemAsync y deleteItemAsync. En Android cifra los valores con el Keystore y en iOS los guarda en el Keychain; en web no está disponible. Ideal para tokens JWT, refresh tokens, contraseñas y claves API. Solo admite strings y valores pequeños (unos 2 KB recomendados), así que para objetos usa JSON.stringify. Las claves solo pueden tener letras, números, punto, guion y guion bajo (por ejemplo tema4_token_demo). iOS conserva el valor al reinstalar la app con el mismo bundle ID; Android lo borra al desinstalar.',
+      },
+      {
+        titulo: '3. Comparativa: AsyncStorage vs Expo Secure Store',
+        descripcion:
+          'AsyncStorage es un almacén clave-valor sin cifrar, rápido y sin límite práctico de tamaño para textos y JSON: la opción para progreso, ajustes, apuntes y caché sencilla. Expo Secure Store cifra cada valor con el sistema operativo y está pensado para secretos de tamaño pequeño: tokens de sesión, contraseñas y claves. AsyncStorage funciona también en web; Secure Store solo en Android, iOS y tvOS. Regla práctica: si el dato no debe aparecer en texto plano si alguien accede al almacenamiento del dispositivo, va en Secure Store; el resto, en AsyncStorage. Ambos se usan con async/await y try/catch.',
+      },
+      {
+        titulo: '4. Estado global con useContext',
         descripcion:
           'No necesitas librerías complejas: createContext + un Provider en la raíz + un hook personalizado (useProgreso) permiten compartir el progreso de temas y el modo claro/oscuro con cualquier pantalla sin pasar props entre navegadores. El estado en memoria es inmediato y la persistencia se hace en paralelo al modificarlo.',
       },
       {
-        titulo: '3. Patrón: leer al montar y guardar al cambiar',
+        titulo: '5. Patrón: leer al montar y guardar al cambiar',
         descripcion:
-          'Al montar el Provider, un useEffect lee las claves con AsyncStorage.getItem (a menudo con Promise.all para leer varias en paralelo) y una bandera cargando evita parpadeos. Cuando el usuario marca un tema o cambia el modo oscuro, primero se actualiza el estado de React y después se escribe en AsyncStorage con setItem. Reiniciar el progreso equivale a removeItem. En el proyecto real este patrón está en src/context/ProgresoContext.js.',
+          'Al montar el Provider, un useEffect lee las claves con AsyncStorage.getItem (a menudo con Promise.all para leer varias en paralelo) y una bandera cargando evita parpadeos. Cuando el usuario marca un tema o cambia el modo oscuro, primero se actualiza el estado de React y después se escribe en AsyncStorage con setItem. Reiniciar el progreso equivale a removeItem. En el proyecto real este patrón está en src/context/ProgresoContext.js. Para una sesión, el mismo patrón se aplica con SecureStore.getItemAsync y setItemAsync.',
       },
     ],
     codigoDestacado: `import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 
+// ── AsyncStorage: datos NO sensibles ──────────────────────────────────────
 // Leer (devuelve Promise<string | null>)
 const valor = await AsyncStorage.getItem('@tema4_apunte_demo');
 
@@ -364,6 +376,16 @@ await AsyncStorage.setItem('@progreso', JSON.stringify({ tema1: true }));
 
 // Borrar
 await AsyncStorage.removeItem('@tema4_apunte_demo');
+
+// ── Expo Secure Store: datos sensibles (Android/iOS, no web) ─────────────
+// Claves solo con letras, números, ".", "-" y "_"
+await SecureStore.setItemAsync('tema4_token_demo', 'eyJhbGciOiJIUzI1Ni...');
+
+const token = await SecureStore.getItemAsync('tema4_token_demo');
+await SecureStore.deleteItemAsync('tema4_token_demo');
+
+// Comprobar disponibilidad (false en web)
+const disponible = await SecureStore.isAvailableAsync();
 
 // Contexto global: Proveedor en app/_layout.js
 const ProgresoContext = createContext(null);
